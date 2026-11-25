@@ -1,21 +1,48 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #10202e;
+  --color-moon: #eaf1f5;
+  --color-sea: #2f8f83;
+}
+
 @layer base {
   :root {
-    font-family:
-      Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
-    color: #11110f;
-    background: #f2f2ed;
+    /* Sky stops, dawn to deep night. Each section ends on the next one's start color. */
+    --sky-dawn: #d9e3ec;
+    --sky-sunrise: #eedfd0;
+    --sky-morning: #cfe4e6;
+    --sky-noon: #a9d2d8;
+    --sky-afternoon: #e9c79a;
+    --sky-gold: #efb46a;
+    --sky-rose: #b86a8a;
+    --sky-dusk: #2c3a63;
+    --sky-evening: #1c2747;
+    --sky-night: #121a30;
+    --sky-deep: #0c1222;
+
+    --stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg fill='%23eaf1f5'%3E%3Ccircle cx='14' cy='22' r='1' opacity='.9'/%3E%3Ccircle cx='63' cy='140' r='.7' opacity='.6'/%3E%3Ccircle cx='101' cy='48' r='1.2' opacity='.8'/%3E%3Ccircle cx='152' cy='201' r='.8' opacity='.5'/%3E%3Ccircle cx='188' cy='92' r='1' opacity='.75'/%3E%3Ccircle cx='226' cy='170' r='.6' opacity='.55'/%3E%3Ccircle cx='37' cy='212' r='.9' opacity='.7'/%3E%3Ccircle cx='130' cy='110' r='.6' opacity='.45'/%3E%3Ccircle cx='214' cy='26' r='.8' opacity='.6'/%3E%3Ccircle cx='80' cy='88' r='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E");
+    --stars-wide: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='370' height='370'%3E%3Cg fill='%23eaf1f5'%3E%3Ccircle cx='60' cy='300' r='1.3' opacity='.85'/%3E%3Ccircle cx='250' cy='120' r='1.1' opacity='.7'/%3E%3Ccircle cx='330' cy='260' r='.9' opacity='.6'/%3E%3Ccircle cx='170' cy='40' r='1' opacity='.5'/%3E%3C/g%3E%3C/svg%3E");
+    --stars-faint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='%23eaf1f5'%3E%3Ccircle cx='30' cy='190' r='.8' opacity='.35'/%3E%3Ccircle cx='120' cy='230' r='.7' opacity='.3'/%3E%3Ccircle cx='200' cy='150' r='.9' opacity='.4'/%3E%3Ccircle cx='240' cy='240' r='.6' opacity='.3'/%3E%3Ccircle cx='80' cy='120' r='.6' opacity='.2'/%3E%3C/g%3E%3C/svg%3E");
+
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    color: var(--color-ink);
+    background: var(--sky-deep);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
   }
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 5.25rem; /* 56px pill + 12px top offset + 16px breathing room */
   }
 
   body {
     min-width: 320px;
+    font-size: 1.0625rem;
+    line-height: 1.65;
   }
 
   a:focus-visible,
@@ -25,47 +52,370 @@
   }
 
   ::selection {
-    color: #f2f2ed;
-    background: #11110f;
+    color: var(--color-ink);
+    background: var(--sky-gold);
   }
 }
 
 @layer components {
-  .eyebrow {
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
+  .section-label {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  @media (width >= 48rem) {
+    .section-label {
+      font-size: 1.25rem;
+    }
+  }
+
+  /* Arched window: semicircular top, softly rounded bottom (4:5 frame). */
+  .arch {
+    border-radius: 50% 50% 1rem 1rem / 40% 40% 1rem 1rem;
+  }
+
+  .sky-dawn {
+    background: linear-gradient(var(--sky-dawn), var(--sky-sunrise));
+  }
+
+  /* Small overlap so fractional section edges never show an anti-aliased seam. */
+  .sky-morning,
+  .sky-noon,
+  .sky-afternoon,
+  .sky-sunset,
+  .sky-dusk,
+  .sky-night,
+  .sky-deep {
+    margin-top: -2px;
+  }
+
+  .sky-morning {
+    background: linear-gradient(var(--sky-sunrise), var(--sky-morning));
+  }
+
+  .sky-noon {
+    background: linear-gradient(var(--sky-morning), var(--sky-noon));
+  }
+
+  .sky-afternoon {
+    background: linear-gradient(var(--sky-noon), var(--sky-afternoon));
+  }
+
+  /* Sunset band: horizon sits at 70%, where the sun sets (see useSky). */
+  .sky-sunset {
+    background:
+      linear-gradient(90deg, transparent 8%, rgb(255 236 214 / 0.4) 50%, transparent 92%) 0 70% / 100% 1px no-repeat,
+      linear-gradient(90deg, transparent 28%, rgb(255 236 214 / 0.22) 50%, transparent 72%) 0 77% / 100% 1px no-repeat,
+      linear-gradient(var(--sky-afternoon), var(--sky-gold) 40%, var(--sky-rose) 70%, var(--sky-dusk));
+  }
+
+  .sky-dusk {
+    background:
+      var(--stars-faint) 0 100% / 260px 260px repeat-x,
+      linear-gradient(var(--sky-dusk), var(--sky-evening));
+  }
+
+  .sky-night {
+    background:
+      var(--stars) 0 0 / 240px 240px,
+      var(--stars-wide) 90px 40px / 370px 370px,
+      linear-gradient(var(--sky-evening), var(--sky-night));
+  }
+
+  .sky-deep {
+    background:
+      var(--stars) 120px 60px / 240px 240px,
+      var(--stars-wide) 0 0 / 370px 370px,
+      linear-gradient(var(--sky-night), var(--sky-deep));
+  }
+
+  /* Scroll-linked sun. Above section backgrounds (z-0), below content wrappers (z-1). */
+  .sun {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    display: none;
+    width: 32vmin;
+    height: 32vmin;
+    pointer-events: none;
+    background: radial-gradient(
+      circle closest-side,
+      #fff4dc 0 26%,
+      rgb(255 240 208 / 0.85) 29%,
+      rgb(255 226 170 / 0.45) 38%,
+      rgb(255 226 170 / 0) 100%
+    );
+    opacity: var(--sun-o, 0);
+    transform: translate3d(calc(var(--sun-x, 0px) - 50%), calc(var(--sun-y, 0px) - 50%), 0);
+    clip-path: inset(0 0 var(--sun-clip, 0px) 0);
+    will-change: transform, opacity;
+  }
+
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Scrolled header: an overlay fades in (opacity only) for a denser fill and deeper shadow. */
+  .header-pill {
+    position: relative;
+  }
+
+  .header-pill::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    content: "";
+    pointer-events: none;
+    background: rgb(255 255 255 / 0.3); /* 65% fill + 30% of the rest ≈ white/75 */
+    border-radius: inherit;
+    box-shadow: 0 14px 34px -16px rgb(16 32 46 / 0.55);
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+
+  header[data-scrolled] .header-pill::before {
+    opacity: 1;
   }
 
   .nav-link {
     position: relative;
-    padding-block: 0.5rem;
+    display: inline-block;
+    padding: 0.875rem 0.5rem;
+    white-space: nowrap;
+    border-radius: 9999px;
+    transition: background-color 200ms ease;
   }
 
-  .nav-link::after {
+  .nav-link:hover {
+    background: rgb(16 32 46 / 0.06);
+  }
+
+  .nav-link:focus-visible {
+    outline-offset: 2px;
+  }
+
+  /* One bar shared by all links; useActiveNav sets --nav-x/--nav-w and data-active. */
+  .nav-indicator {
     position: absolute;
-    right: 0;
-    bottom: 0;
+    bottom: 0.75rem;
     left: 0;
-    height: 1px;
-    content: "";
+    width: 1px;
+    height: 2px;
+    pointer-events: none;
     background: currentColor;
-    transform: scaleX(0);
-    transform-origin: right;
-    transition: transform 200ms ease;
+    border-radius: 9999px;
+    opacity: 0;
+    transform: translateX(var(--nav-x, 0)) scaleX(var(--nav-w, 0));
+    transform-origin: left;
+    transition:
+      transform 350ms ease,
+      opacity 200ms ease;
   }
 
-  .nav-link:hover::after,
-  .nav-link:focus-visible::after {
-    transform: scaleX(1);
-    transform-origin: left;
+  .nav-indicator[data-active] {
+    opacity: 1;
+  }
+
+  /* Skill pills: shadow lives on a pseudo-element so hover only animates opacity/translate. */
+  .tag {
+    position: relative;
+    transition: translate 200ms ease;
+  }
+
+  .tag::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow: 0 8px 18px -10px rgb(16 32 46 / 0.45);
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  @media (hover: hover) {
+    .tag:hover::after {
+      opacity: 1;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .tag:hover {
+      translate: 0 -2px;
+    }
+  }
+
+  /* Web project screenshots (md+, where the booking frame overlaps): transform-only nudge. */
+  @media (width >= 48rem) and (prefers-reduced-motion: no-preference) {
+    .shot-main,
+    .shot-side {
+      transition: transform 400ms ease;
+    }
+
+    html:not([data-still]) .web-project:is(:hover, :focus-within) .shot-main {
+      transform: scale(1.01);
+    }
+
+    html:not([data-still]) .web-project:is(:hover, :focus-within) .shot-side {
+      transform: translate(-6px, -6px);
+    }
+  }
+
+  /* Drifting clouds: blur is baked into the SVG, so only transform animates. Clouds and
+     twinkles are paused until usePlayInView marks their sky layer as on screen. */
+  .cloud {
+    position: absolute;
+    left: 0;
+    aspect-ratio: 12 / 5;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 100'%3E%3Cfilter id='b' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='9'/%3E%3C/filter%3E%3Cg fill='%23fff' filter='url(%23b)'%3E%3Cellipse cx='78' cy='62' rx='52' ry='20'/%3E%3Cellipse cx='122' cy='46' rx='42' ry='28'/%3E%3Cellipse cx='166' cy='60' rx='48' ry='19'/%3E%3C/g%3E%3C/svg%3E")
+      center / 100% 100% no-repeat;
+    animation: cloud-drift linear infinite paused;
+  }
+
+  .twinkle {
+    position: absolute;
+    background: var(--color-moon);
+    border-radius: 9999px;
+    opacity: 0.6;
+    animation: twinkle ease-in-out infinite alternate paused;
+  }
+
+  /* Shooting star: shown only when motion is allowed (see the motion block below). */
+  .shooting-star {
+    --shoot: -120px;
+    position: absolute;
+    top: 5%;
+    right: 6vw;
+    display: none;
+    width: 120px;
+    height: 1.5px;
+    background: linear-gradient(to left, transparent, var(--color-moon));
+    border-radius: 9999px;
+    opacity: 0;
+  }
+
+  @media (width >= 48rem) {
+    .shooting-star {
+      --shoot: -180px;
+      top: 8%;
+    }
+  }
+
+  /* Interest icon loops: paused until usePlayInView marks the grid as on screen. */
+  .icon-eq {
+    transform-origin: bottom;
+    animation: icon-eq ease-in-out infinite paused;
+  }
+
+  .icon-lift {
+    animation: icon-lift 2.4s ease-in-out infinite paused;
+  }
+
+  .icon-wobble {
+    animation: icon-wobble 3s ease-in-out infinite paused;
+  }
+
+  .icon-blink {
+    animation: icon-blink 2s ease-in-out infinite paused;
   }
 }
 
-@layer utilities {
-  .rotate-135 {
-    transform: rotate(135deg);
+@keyframes cloud-drift {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100vw, 0, 0);
+  }
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    transform: rotate(-20deg) translateX(0);
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
+  }
+  2% {
+    opacity: 1;
+  }
+  10%,
+  100% {
+    opacity: 0;
+    transform: rotate(-20deg) translateX(var(--shoot));
+  }
+}
+
+@keyframes icon-eq {
+  50% {
+    transform: scaleY(0.4);
+  }
+}
+
+@keyframes icon-lift {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes icon-wobble {
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes icon-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes hero-line {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes hero-portrait {
+  from {
+    clip-path: inset(12% 0 0 0);
+    transform: scale(1.04);
+  }
+  to {
+    clip-path: inset(0);
+    transform: none;
+  }
+}
+
+@keyframes hero-glow {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
   }
 }
 
@@ -79,5 +429,90 @@
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+
+  /* Clouds and stars hold still at their staggered frames; icon loops stay paused. */
+  .cloud,
+  .twinkle,
+  .icon-eq,
+  .icon-lift,
+  .icon-wobble,
+  .icon-blink {
+    animation-play-state: paused !important;
+  }
+}
+
+/* Sun shows only once useSky has initialised (html[data-sky]) and motion is allowed. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-sky] .sun {
+    display: block;
+  }
+
+  .shooting-star {
+    display: block;
+    animation: shoot 9s linear 2.5s infinite paused;
+  }
+
+  .is-playing :is(.cloud, .twinkle, .shooting-star, .icon-eq, .icon-lift, .icon-wobble, .icon-blink) {
+    animation-play-state: running;
+  }
+
+  /* Hero entrance (CSS only, ~1s). Name lines rise out of a mask, then the rest fades up. */
+  .hero-line > span {
+    animation: hero-line 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .hero-line + .hero-line > span {
+    animation-delay: 90ms;
+  }
+
+  .hero-rise {
+    animation: hero-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards;
+  }
+
+  .hero-portrait {
+    animation: hero-portrait 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .hero-glow {
+    animation: hero-glow 1000ms ease-out backwards;
+  }
+}
+
+/* Footer "Pause animations" toggle (WCAG 2.2.2): freeze the loops, hide the sun and shooting star. */
+html[data-still] :is(.cloud, .twinkle, .icon-eq, .icon-lift, .icon-wobble, .icon-blink) {
+  animation-play-state: paused !important;
+}
+
+html[data-still] :is(.sun, .shooting-star) {
+  display: none;
+}
+
+/* Line mask for the hero name; padding keeps glyph edges out of the clip. */
+.hero-line {
+  display: inline-block;
+  padding-block: 0.08em;
+  margin-block: -0.08em;
+  overflow: clip;
+  vertical-align: top;
+}
+
+.hero-line > span {
+  display: inline-block;
+}
+/* Scroll reveal. Hidden only when JS has added .js, so content stays visible without JS. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js [data-reveal] {
+    --reveal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    opacity: 0;
+    transform: translateY(20px);
+    transition:
+      opacity 700ms var(--reveal-ease) calc(var(--i, 0) * 80ms),
+      transform 700ms var(--reveal-ease) calc(var(--i, 0) * 80ms);
+  }
+
+  html.js [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
   }
 }

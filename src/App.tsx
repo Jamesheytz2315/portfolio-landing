@@ -1,3 +1,5 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+
 const profile = {
   name: "James Matthew C. Garcia",
   shortName: "James Garcia",
@@ -8,18 +10,71 @@ const profile = {
   resume: "/resume/James-Garcia-Resume.pdf",
 };
 
-const stack = [
-  { label: "Backend", items: ["Laravel", "PHP"] },
-  { label: "Frontend", items: ["Vue", "Tailwind CSS"] },
-  { label: "Database", items: ["MySQL"] },
-  { label: "Environment", items: ["Docker"] },
+const skills = [
+  { label: "Core stack", items: ["Laravel", "PHP", "Vue.js", "MySQL", "Docker"], strong: true },
+  { label: "Languages", items: ["JavaScript", "TypeScript", "Python", "Java", "C"], strong: false },
+  { label: "Web", items: ["React", "Next.js", "Tailwind CSS", "HTML", "CSS", "REST API development"], strong: false },
+  { label: "Data and auth", items: ["PostgreSQL", "Prisma", "Eloquent ORM", "NextAuth"], strong: false },
+  { label: "Machine learning", items: ["K-Means clustering", "Logistic regression"], strong: false },
+  { label: "Tools", items: ["Git", "GitHub", "GitLab", "Nginx", "Railway", "Vercel", "Claude AI"], strong: false },
 ];
 
-const skills = [
-  { label: "Backend", items: ["PHP", "Laravel", "MySQL"] },
-  { label: "Frontend", items: ["Vue", "React", "HTML", "CSS", "Tailwind"] },
-  { label: "Languages", items: ["C", "Python", "Java"] },
-  { label: "Tools", items: ["Docker"] },
+const ojt = [
+  ["Procurement module", "Built Purchase Request (PR) and Purchase Order (PO) workflows, including creation, editing, status tracking, and PO generation from approved requests, plus Supplier Management."],
+  ["BOM import", "Implemented Excel-based Bill of Materials imports for materials and services, with row validation before saving to the database."],
+  ["Access control and calendar", "Restricted features and actions across modules by user role and authority. Built calendar event and notes management features."],
+  ["Engineering practices", "Designed MySQL tables with Laravel migrations and wrote Eloquent/SQL queries for filtering, searching, and status tracking. Built Laravel controllers, routes, validation and REST API endpoints, plus Vue.js components styled with Tailwind CSS. Ran Laravel, MySQL and Nginx in Docker and used Git/GitLab."],
+  ["AI-assisted development", "Used Claude AI and agentic coding workflows for code generation, codebase analysis, debugging, and implementation planning."],
+];
+
+const projects = [
+  {
+    title: "Clustering & Classification of Lifestyle Habits for Identifying Stress Levels",
+    tag: "Machine learning",
+    body: "Combined K-Means clustering and Multinomial Logistic Regression to analyze seven lifestyle factors and classify stress levels into Low, Medium and High.",
+    stats: [["93.24%", "Test accuracy"], ["> 0.95", "Macro AUC-ROC"]],
+  },
+];
+
+type WebProject = {
+  title: string;
+  place: string;
+  url: string;
+  summary: string;
+  features: string[];
+  images: { src: string; alt: string }[];
+  contributions: string[];
+};
+
+const webProjectsIntro = "Two live venue websites on one shared booking platform.";
+
+const webStack = ["Next.js 14", "React 18", "TypeScript", "Prisma", "PostgreSQL", "Tailwind CSS", "NextAuth", "Railway"];
+
+const webProjects: WebProject[] = [
+  {
+    title: "Picklers Ridge",
+    place: "Mandaue City, Cebu",
+    url: "https://picklersridge.com",
+    summary: "Court-booking website for an indoor pickleball venue with four courts and a café. Players pick court-hours on a live schedule and pay by QR Ph. Staff run bookings, payment checks, the calendar and reports from an admin console.",
+    features: ["Live court schedule", "QR Ph payments", "Admin console", "Open Play rotation board", "Desk store", "3+1 hour offers"],
+    images: [
+      { src: "/images/projects/picklers-ridge-home.jpg", alt: "Picklers Ridge home page with the venue hero and Book a court button" },
+      { src: "/images/projects/picklers-ridge-booking.jpg", alt: "Picklers Ridge booking page showing the four-court schedule grid" },
+    ],
+    contributions: [], // TODO: owner to list their own contributions
+  },
+  {
+    title: "TWC Pickleball Court",
+    place: "Liloan, Cebu",
+    url: "https://twcpickleballcourt.com",
+    summary: "Court-booking website for an open-air venue with three LED-lit courts. Same booking and payment flow, plus rain handling: staff mark lost hours and players get vouchers to rebook.",
+    features: ["Live court schedule", "QR Ph payments", "Rain vouchers", "Open Play and tournaments", "Admin console"],
+    images: [
+      { src: "/images/projects/twc-home.jpg", alt: "TWC Pickleball Court home page with the venue hero and booking buttons" },
+      { src: "/images/projects/twc-booking.jpg", alt: "TWC Pickleball Court booking page showing the three-court schedule grid" },
+    ],
+    contributions: [], // TODO: owner to list their own contributions
+  },
 ];
 
 const certifications = [
@@ -29,58 +84,280 @@ const certifications = [
 
 const interests = [
   {
-    number: "01",
     title: "Music",
     description: "There is almost always a soundtrack playing while I work, rest, or explore new ideas.",
     visual: (
-      <div className="flex h-20 items-end gap-2">
+      <div className="flex h-12 items-end gap-2">
         {[32, 62, 45, 84, 55, 72, 38].map((height, index) => (
           <span
-            className="w-2 rounded-full bg-current"
+            className="icon-eq w-2 rounded-full bg-current"
             key={index}
-            style={{ height: `${height}%` }}
+            style={{
+              height: `${height}%`,
+              animationDuration: `${[1.1, 0.9, 1.3, 1, 1.4, 0.95, 1.2][index]}s`,
+              animationDelay: `${index * 0.12}s`,
+            }}
           />
         ))}
       </div>
     ),
   },
   {
-    number: "02",
     title: "Fitness",
     description: "Training keeps me disciplined, focused, and always working toward a better version of myself.",
     visual: (
-      <div className="flex items-center">
-        <span className="h-16 w-3 border-y-8 border-current" />
-        <span className="h-px w-20 bg-current" />
-        <span className="h-16 w-3 border-y-8 border-current" />
+      <div className="icon-lift flex items-center">
+        <span className="h-8 w-2.5 bg-current" />
+        <span className="h-px w-14 bg-current" />
+        <span className="h-8 w-2.5 bg-current" />
       </div>
     ),
   },
   {
-    number: "03",
     title: "Flag football",
     description: "I enjoy the speed, teamwork, and quick decision-making that come with every game.",
     visual: (
-      <div className="flex size-20 rotate-[-28deg] items-center justify-center rounded-[50%] border-2 border-current">
-        <span className="h-12 w-px bg-current" />
-        <span className="absolute h-px w-10 bg-current" />
+      <div className="icon-wobble relative flex size-12 rotate-[-28deg] items-center justify-center rounded-[50%] border-2 border-current">
+        <span className="h-7 w-px bg-current" />
+        <span className="absolute h-px w-6 bg-current" />
       </div>
     ),
   },
   {
-    number: "04",
     title: "Games",
     description: "Games are where I unwind, solve problems, and appreciate the details behind great experiences.",
     visual: (
-      <div className="relative h-16 w-28 rounded-[2rem] border-2 border-current">
-        <span className="absolute left-5 top-1/2 h-1 w-7 -translate-y-1/2 bg-current" />
-        <span className="absolute left-[2rem] top-1/2 h-7 w-1 -translate-y-1/2 bg-current" />
-        <span className="absolute right-6 top-5 size-3 rounded-full border border-current" />
-        <span className="absolute right-10 top-9 size-3 rounded-full border border-current" />
+      <div className="relative h-10 w-[4.5rem] rounded-[1.25rem] border-2 border-current">
+        <span className="absolute left-3 top-1/2 h-[3px] w-[18px] -translate-y-1/2 bg-current" />
+        <span className="absolute left-[19.5px] top-1/2 h-[18px] w-[3px] -translate-y-1/2 bg-current" />
+        <span className="icon-blink absolute right-[15px] top-2.5 size-2 rounded-full border border-current" />
+        <span className="icon-blink absolute right-[25px] top-[21px] size-2 rounded-full border border-current [animation-delay:1s]" />
       </div>
     ),
   },
 ];
+
+const sectionIds = ["experience", "projects", "skills", "education", "about", "contact"];
+
+/* Decorative drifting clouds per day section: [top, width, duration s, delay s, opacity]. */
+type Cloud = [top: string, width: string, duration: number, delay: number, opacity: number];
+
+const clouds: Record<"dawn" | "morning" | "noon" | "afternoon", Cloud[]> = {
+  dawn: [["6%", "min(26rem, 70vw)", 120, -30, 0.4], ["58%", "min(20rem, 55vw)", 90, -62, 0.3]],
+  morning: [["4%", "min(22rem, 60vw)", 100, -70, 0.35], ["46%", "min(28rem, 75vw)", 140, -20, 0.3], ["82%", "min(18rem, 50vw)", 75, -40, 0.25]],
+  noon: [["10%", "min(24rem, 65vw)", 110, -55, 0.45], ["68%", "min(20rem, 55vw)", 85, -15, 0.35]],
+  afternoon: [["8%", "min(20rem, 55vw)", 95, -48, 0.35], ["60%", "min(26rem, 70vw)", 130, -90, 0.3]],
+};
+
+/* Full-viewport-width decorative layer, painted above the sun but below section content. */
+const skyLayer = "pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden";
+
+/* Scroll reveal: fade + slide-up once per element, staggered per batch. */
+function useScrollReveal() {
+  useLayoutEffect(() => {
+    if (
+      !("IntersectionObserver" in window) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const root = document.documentElement;
+    const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    root.classList.add("js");
+    const io = new IntersectionObserver(
+      (entries) => {
+        const batch = entries
+          .filter((e) => e.isIntersecting)
+          .map((e) => e.target as HTMLElement)
+          .sort((a, b) =>
+            a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+          );
+        batch.forEach((el, i) => {
+          el.style.setProperty("--i", String(Math.min(i, 6)));
+          el.classList.add("is-visible");
+          io.unobserve(el);
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+    );
+    targets.forEach((el) => io.observe(el));
+    return () => {
+      io.disconnect();
+      root.classList.remove("js");
+      targets.forEach((el) => {
+        el.classList.remove("is-visible");
+        el.style.removeProperty("--i");
+      });
+    };
+  }, []);
+}
+
+/* Runs the paused CSS loops inside [data-play] only while that element is on screen. */
+function usePlayInView() {
+  useEffect(() => {
+    if (
+      !("IntersectionObserver" in window) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-play]"));
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => e.target.classList.toggle("is-playing", e.isIntersecting));
+      },
+      { rootMargin: "100px 0px" },
+    );
+    targets.forEach((el) => io.observe(el));
+    return () => {
+      io.disconnect();
+      targets.forEach((el) => el.classList.remove("is-playing"));
+    };
+  }, []);
+}
+
+/*
+ * Active nav indicator: highlights the section crossing 40% of the viewport and slides
+ * the shared bar under that link. Also marks the header as scrolled past 40px.
+ */
+function useActiveNav() {
+  useEffect(() => {
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>("header .nav-link"));
+    const sections = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    const header = document.querySelector<HTMLElement>("header");
+    const list = document.querySelector<HTMLElement>("header nav ul");
+    const indicator = document.querySelector<HTMLElement>("header .nav-indicator");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let current = "";
+    let frame = 0;
+    let alive = true;
+
+    const place = () => {
+      if (!indicator) return;
+      const link = links.find((l) => l.getAttribute("href") === `#${current}`);
+      if (!link) {
+        delete indicator.dataset.active;
+        return;
+      }
+      indicator.style.setProperty("--nav-x", `${link.offsetLeft + 8}px`);
+      indicator.style.setProperty("--nav-w", String(link.offsetWidth - 16));
+      indicator.dataset.active = "";
+    };
+
+    const update = () => {
+      frame = 0;
+      header?.toggleAttribute("data-scrolled", window.scrollY > 40);
+      const line = window.innerHeight * 0.4;
+      let id = "";
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= line) id = section.id;
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        id = sections[sections.length - 1]?.id ?? id;
+      }
+      if (id === current) return;
+      current = id;
+      place();
+      if (!id && list) list.scrollTo({ left: 0, behavior: reduce ? "auto" : "smooth" });
+      links.forEach((link) => {
+        if (link.getAttribute("href") === `#${id}`) {
+          link.setAttribute("aria-current", "true");
+          const item = link.parentElement;
+          if (list && item) {
+            list.scrollTo({
+              left: item.offsetLeft - list.clientWidth / 2 + item.offsetWidth / 2,
+              behavior: reduce ? "auto" : "smooth",
+            });
+          }
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      });
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const onResize = () => {
+      place();
+      onScroll();
+    };
+
+    update();
+    document.fonts.ready.then(() => {
+      if (alive) place();
+    });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    return () => {
+      alive = false;
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      if (frame) cancelAnimationFrame(frame);
+      header?.removeAttribute("data-scrolled");
+      if (indicator) {
+        delete indicator.dataset.active;
+        indicator.style.removeProperty("--nav-x");
+        indicator.style.removeProperty("--nav-w");
+      }
+    };
+  }, []);
+}
+
+/*
+ * Scroll-linked sun. Arcs from lower-left to lower-right until the sunset band is
+ * centred in the viewport, then sinks behind the band's horizon (70%) and fades out.
+ */
+function useSky() {
+  useEffect(() => {
+    const band = document.querySelector<HTMLElement>("[data-sunset]");
+    const sun = document.querySelector<HTMLElement>("[data-sun]");
+    if (!band || !sun || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const root = document.documentElement;
+    const props = ["--sun-x", "--sun-y", "--sun-o", "--sun-clip"];
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      if (root.hasAttribute("data-still")) return; // sun is hidden while paused
+      const vw = root.clientWidth;
+      const vh = window.innerHeight;
+      const scroll = window.scrollY;
+      const rect = band.getBoundingClientRect();
+      const bandTop = rect.top + scroll;
+      const end = Math.max(1, bandTop + rect.height / 2 - vh / 2);
+      const out = bandTop + rect.height - vh / 2;
+      const p = Math.min(1, Math.max(0, scroll / end));
+      const setY = vh / 2 + rect.height * 0.2;
+      const x = vw * (0.12 + 0.76 * p);
+      const y = (1 - p) * vh * 0.78 + p * setY - Math.sin(Math.PI * p) * vh * 0.58;
+      const opacity = scroll <= end ? 1 : Math.max(0, 1 - (scroll - end) / Math.max(1, out - end));
+      const horizon = rect.top + rect.height * 0.7;
+      const size = sun.offsetHeight;
+      const clip = Math.min(size, Math.max(0, y + size / 2 - horizon));
+      sun.style.setProperty("--sun-x", `${x}px`);
+      sun.style.setProperty("--sun-y", `${y}px`);
+      sun.style.setProperty("--sun-o", String(opacity));
+      sun.style.setProperty("--sun-clip", `${clip}px`);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    root.dataset.sky = "";
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      delete root.dataset.sky;
+      props.forEach((prop) => sun.style.removeProperty(prop));
+    };
+  }, []);
+}
 
 function ArrowIcon() {
   return (
@@ -90,12 +367,15 @@ function ArrowIcon() {
   );
 }
 
-function Tags({ items }: { items: string[] }) {
+function Tags({ items, strong = false }: { items: string[]; strong?: boolean }) {
   return (
     <ul className="flex flex-wrap gap-2">
       {items.map((item) => (
         <li
-          className="rounded-full border border-current/25 px-4 py-2 text-sm"
+          className={
+            "tag rounded-full px-4 py-2 text-sm " +
+            (strong ? "bg-ink text-moon" : "bg-white/50 ring-1 ring-inset ring-ink/15")
+          }
           key={item}
         >
           {item}
@@ -105,16 +385,176 @@ function Tags({ items }: { items: string[] }) {
   );
 }
 
-export default function App() {
+/* Screenshot in a frosted "browser window" frame; the top bar is decorative. */
+function BrowserFrame({
+  domain,
+  image,
+  className,
+}: {
+  domain: string;
+  image: { src: string; alt: string };
+  className: string;
+}) {
   return (
-    <div className="min-h-screen bg-[#f2f2ed] text-[#11110f]">
-      <header className="sticky top-0 z-20 border-b border-black/25 bg-[#f2f2ed]/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-5 md:px-10">
-          <a className="whitespace-nowrap font-semibold tracking-tight" href="#top">
+    <div className={"overflow-hidden rounded-xl bg-white/45 ring-1 ring-white/60 backdrop-blur-sm md:rounded-2xl " + className}>
+      <div aria-hidden="true" className="flex h-7 items-center gap-1.5 px-3 md:h-8">
+        <span className="size-2 rounded-full bg-ink/20" />
+        <span className="size-2 rounded-full bg-ink/20" />
+        <span className="size-2 rounded-full bg-ink/20" />
+        <span className="ml-2 truncate text-xs text-ink/70">{domain}</span>
+      </div>
+      <img
+        alt={image.alt}
+        className="block aspect-[16/10] w-full object-cover object-top"
+        decoding="async"
+        height={750}
+        loading="lazy"
+        src={image.src}
+        width={1200}
+      />
+    </div>
+  );
+}
+
+function Clouds({ items }: { items: Cloud[] }) {
+  return (
+    <div aria-hidden="true" className={skyLayer} data-play>
+      {items.map(([top, width, duration, delay, opacity]) => (
+        <span
+          className="cloud"
+          key={top}
+          style={{ top, width, opacity, animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* Twinkling stars at deterministic, evenly spread positions (R2 low-discrepancy sequence). */
+function Stars({
+  count,
+  seed,
+  faint = false,
+  children,
+}: {
+  count: number;
+  seed: number;
+  faint?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div aria-hidden="true" className={skyLayer + (faint ? " opacity-50" : "")} data-play>
+      {Array.from({ length: count }, (_, i) => {
+        const n = i + seed;
+        const size = 1.5 + (i % 3) * 0.5;
+        return (
+          <span
+            className="twinkle"
+            key={i}
+            style={{
+              left: `${((n * 0.7548777) % 1) * 100}%`,
+              top: `${((n * 0.5698403) % 1) * 100}%`,
+              width: size,
+              height: size,
+              animationDuration: `${2.5 + ((n * 1.37) % 3.5)}s`,
+              animationDelay: `${-((n * 0.83) % 5)}s`,
+            }}
+          />
+        );
+      })}
+      {children}
+    </div>
+  );
+}
+
+/*
+ * Stat tile whose number counts up once on first view. Screen readers get the final
+ * value from the sr-only span; the animated copy is aria-hidden.
+ */
+function Stat({ value, label }: { value: string; label: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const text = el?.firstChild;
+    const match = /^(\D*)(\d+(?:\.\d+)?)(.*)$/.exec(value);
+    if (
+      !el ||
+      !(text instanceof Text) ||
+      !match ||
+      !("IntersectionObserver" in window) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const [, prefix, number, suffix] = match;
+    const target = Number(number);
+    const decimals = number.split(".")[1]?.length ?? 0;
+    const render = (n: number) => {
+      text.nodeValue = `${prefix}${n.toFixed(decimals)}${suffix}`;
+    };
+    let frame = 0;
+    render(0);
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        io.disconnect();
+        const start = performance.now();
+        const tick = (now: number) => {
+          const t = Math.min(1, (now - start) / 1200);
+          render(target * (1 - (1 - t) ** 3));
+          if (t < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      text.nodeValue = value;
+    };
+  }, [value]);
+
+  return (
+    <div className="flex flex-col-reverse rounded-3xl bg-white/45 p-4 ring-1 ring-white/60 sm:p-5 md:p-6">
+      <dt className="mt-1 text-sm text-ink/70">{label}</dt>
+      <dd className="text-3xl font-semibold tracking-[-0.03em] sm:text-5xl md:text-6xl">
+        <span className="sr-only">{value}</span>
+        <span aria-hidden="true" className="tabular-nums" ref={ref}>{value}</span>
+      </dd>
+    </div>
+  );
+}
+
+export default function App() {
+  useScrollReveal();
+  useActiveNav();
+  useSky();
+  usePlayInView();
+  const [still, setStill] = useState<boolean>(false);
+
+  /* WCAG 2.2.2: html[data-still] pauses the ambient loops and hides the sun (see index.css). */
+  useEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute("data-still", still);
+    if (!still) window.dispatchEvent(new Event("scroll")); // let useSky re-place the sun
+    return () => root.removeAttribute("data-still");
+  }, [still]);
+
+  return (
+    <div className="flow-root min-h-screen overflow-x-clip bg-(--sky-dawn) text-ink" id="top">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-30 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-moon">Skip to content</a>
+      <div aria-hidden="true" className="sun" data-sun />
+      <div aria-hidden="true" className="grain" />
+      <header className="sticky top-3 z-20 mx-3 mt-3 md:mx-5">
+        <div className="header-pill mx-auto flex h-14 max-w-[1100px] items-center justify-between gap-4 rounded-full bg-white/65 pl-5 pr-1.5 shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-ink/10 backdrop-blur-md">
+          <a className="whitespace-nowrap py-3 font-semibold" href="#top">
             {profile.shortName}
           </a>
           <nav aria-label="Primary navigation" className="min-w-0">
-            <ul className="flex items-center gap-5 overflow-x-auto text-xs font-medium uppercase tracking-[0.16em] md:gap-8">
+            <ul className="relative flex items-center gap-3 overflow-x-auto scroll-px-6 py-1 pl-1 pr-7 text-sm font-medium [mask-image:linear-gradient(to_right,#000_calc(100%-24px),transparent)] [scrollbar-width:none] lg:pr-1 lg:[mask-image:none] [&::-webkit-scrollbar]:hidden">
               <li><a className="nav-link" href="#experience">Experience</a></li>
               <li><a className="nav-link" href="#projects">Projects</a></li>
               <li><a className="nav-link" href="#skills">Skills</a></li>
@@ -123,126 +563,142 @@ export default function App() {
               <li><a className="nav-link" href="#contact">Contact</a></li>
               <li>
                 <a
-                  className="whitespace-nowrap border border-black px-3 py-2 hover:bg-black hover:text-[#f2f2ed]"
+                  className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-ink px-5 text-moon transition-colors duration-200 hover:bg-ink/85 focus-visible:outline-offset-[-5px]"
                   download
                   href={profile.resume}
                 >
                   Resume
                 </a>
               </li>
+              <li aria-hidden="true" className="nav-indicator" />
             </ul>
           </nav>
         </div>
       </header>
 
-      <main id="top">
-        {/* Hero */}
-        <section className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1440px] flex-col justify-between gap-12 px-5 pb-8 pt-12 md:px-10 md:pb-10 md:pt-16">
-          <div className="grid items-center gap-14 md:grid-cols-12">
-            <div className="md:col-span-8">
-              <p className="inline-flex items-center gap-2 border border-black/25 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.16em]">
-                <span aria-hidden="true" className="size-2 rounded-full bg-emerald-600" />
-                Open to work
-              </p>
-              <h1 className="mt-6 text-[clamp(3rem,7.5vw,7.5rem)] font-medium leading-[0.92] tracking-[-0.06em]">
-                James Matthew
-                <br />
-                Garcia
-              </h1>
-              <p className="mt-6 text-[clamp(1.25rem,2.2vw,2rem)] font-medium tracking-[-0.02em]">
-                Full Stack Developer
-                <span className="text-black/55"> · Laravel · Vue · MySQL</span>
-              </p>
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-black/70 md:text-lg">
-                Dean&apos;s Lister and Computer Science graduate with 300 hours of
-                full stack OJT on an ERP system. Looking to start my career in
-                software development.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-                <a
-                  className="inline-flex items-center bg-[#11110f] px-6 py-3.5 text-sm font-medium text-[#f2f2ed] hover:bg-black/80"
-                  download
-                  href={profile.resume}
-                >
-                  Download resume
-                </a>
-                <a
-                  className="inline-flex items-center border border-black px-6 py-3.5 text-sm font-medium hover:bg-black hover:text-[#f2f2ed]"
-                  href="#contact"
-                >
-                  Contact me
-                </a>
-                <a className="border-b border-black pb-1 text-sm font-medium" href="#experience">
-                  View experience ↓
-                </a>
+      <main className="focus:outline-none" id="main" tabIndex={-1}>
+        {/* Hero (dawn) */}
+        <section className="sky-dawn">
+          <div className="relative z-[1] mx-auto max-w-[1200px] px-5 pb-16 pt-10 md:px-10 md:pb-24 md:pt-10">
+            <Clouds items={clouds.dawn} />
+            <div className="grid items-center gap-12 md:grid-cols-12 md:gap-8">
+              <div className="md:col-span-7">
+                <p className="hero-rise inline-flex items-start gap-2.5 rounded-2xl bg-white/60 px-4 py-2 text-sm font-medium [--d:60ms] sm:rounded-full">
+                  <span aria-hidden="true" className="mt-[0.4rem] size-2 shrink-0 rounded-full bg-sea" />
+                  Open to entry-level software development roles
+                </p>
+                <h1 className="mt-6 text-[clamp(2.5rem,6vw,5.75rem)] font-semibold leading-[0.9] tracking-[-0.03em]">
+                  <span className="hero-line"><span>James Matthew</span></span>{" "}
+                  <span className="hero-line"><span>Garcia</span></span>
+                </h1>
+                <p className="hero-rise mt-6 text-[clamp(1.375rem,2.4vw,2rem)] font-semibold leading-tight tracking-[-0.02em] [--d:180ms]">
+                  Full Stack Developer{" "}
+                  <span className="mt-1 block text-lg font-normal tracking-normal text-ink/70 md:text-xl">
+                    Laravel, Vue.js and MySQL
+                  </span>
+                </p>
+                <p className="hero-rise mt-6 max-w-[36rem] text-ink/70 [--d:260ms] md:text-lg">
+                  Computer Science graduate with 300 hours of full stack OJT on a
+                  Construction ERP. I build web application features with Laravel,
+                  PHP, Vue.js and MySQL. Projects include two live court-booking
+                  websites and a machine learning thesis.
+                </p>
+                <div className="hero-rise mt-8 flex flex-wrap items-center gap-3 [--d:340ms]">
+                  <a
+                    className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 text-sm font-medium text-moon transition-colors duration-200 hover:bg-ink/85 focus-visible:outline-ink"
+                    download
+                    href={profile.resume}
+                  >
+                    Download resume
+                  </a>
+                  <a
+                    className="inline-flex min-h-12 items-center rounded-full border border-ink/60 px-6 text-sm font-medium transition-colors duration-200 hover:bg-white/50"
+                    href="#contact"
+                  >
+                    Contact me
+                  </a>
+                </div>
+                <div className="hero-rise mt-3 flex flex-wrap gap-x-6 [--d:420ms]">
+                  <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href={profile.github} rel="noreferrer" target="_blank">
+                    GitHub <span aria-hidden="true">↗</span>
+                    <span className="sr-only"> (opens in new tab)</span>
+                  </a>
+                  {profile.linkedin && (
+                    <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href={profile.linkedin} rel="noreferrer" target="_blank">
+                      LinkedIn <span aria-hidden="true">↗</span>
+                      <span className="sr-only"> (opens in new tab)</span>
+                    </a>
+                  )}
+                  <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href="#experience">
+                    View experience <span aria-hidden="true">↓</span>
+                  </a>
+                </div>
               </div>
+
+              <figure className="relative order-first mx-auto w-40 sm:w-56 md:order-none md:col-span-5 md:mx-0 md:w-full md:max-w-[22rem] md:justify-self-end">
+                <div
+                  aria-hidden="true"
+                  className="hero-glow absolute -inset-[30%] bg-[radial-gradient(closest-side,rgb(246_217_168/0.55),transparent)]"
+                />
+                <img
+                  alt={`Portrait of ${profile.name}`}
+                  className="arch hero-portrait relative aspect-[4/5] w-full object-cover"
+                  decoding="async"
+                  fetchPriority="high"
+                  height={1000}
+                  onError={(e) => {
+                    e.currentTarget.closest("figure")?.setAttribute("hidden", "");
+                  }}
+                  src="/images/profile.jpg"
+                  width={800}
+                />
+                <span aria-hidden="true" className="arch hero-portrait pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/70" />
+                <figcaption className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/70 px-3.5 py-1.5 text-xs font-medium backdrop-blur-sm">
+                  Cebu City, PH
+                </figcaption>
+              </figure>
             </div>
 
-            <figure className="relative order-first mx-auto w-52 sm:w-60 md:order-none md:col-span-4 md:mx-0 md:w-full md:max-w-sm md:justify-self-end">
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 translate-x-3 translate-y-3 border border-black/25 bg-[#deded9] md:translate-x-5 md:translate-y-5"
-              />
-              <img
-                alt={`Portrait of ${profile.name}`}
-                className="relative aspect-[4/5] w-full border border-black object-cover contrast-110 grayscale transition duration-500 hover:grayscale-0"
-                height={1000}
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                }}
-                src="/images/profile.jpg"
-                width={800}
-              />
-              <figcaption className="absolute bottom-0 left-0 border border-black bg-[#f2f2ed] px-3 py-2 text-[0.7rem] font-medium uppercase tracking-[0.16em]">
-                Cebu City, PH
-              </figcaption>
-            </figure>
+            <dl className="mt-12 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4">
+              <div>
+                <dt className="text-sm text-ink/70">Education</dt>
+                <dd className="mt-1">BS Computer Science, USC, 2026<span className="block">Dean&apos;s Lister</span></dd>
+              </div>
+              <div>
+                <dt className="text-sm text-ink/70">Experience</dt>
+                <dd className="mt-1">300-hour Full Stack OJT</dd>
+              </div>
+            </dl>
           </div>
-
-          <dl className="grid gap-6 border-t border-black/25 pt-6 sm:grid-cols-3">
-            <div>
-              <dt className="eyebrow text-black/55">Education</dt>
-              <dd className="mt-2">BS Computer Science, USC · 2026 · Dean&apos;s Lister</dd>
-            </div>
-            <div>
-              <dt className="eyebrow text-black/55">Experience</dt>
-              <dd className="mt-2">300-hour Full Stack OJT</dd>
-            </div>
-            <div>
-              <dt className="eyebrow text-black/55">Location</dt>
-              <dd className="mt-2">{profile.location}</dd>
-            </div>
-          </dl>
         </section>
 
-        {/* Experience */}
-        <section className="border-y border-black/25 bg-[#deded9]" id="experience">
-          <div className="mx-auto grid max-w-[1440px] gap-14 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
-            <div className="md:col-span-3">
-              <p className="eyebrow">Experience</p>
+        {/* Experience (morning) */}
+        <section aria-labelledby="experience-heading" className="sky-morning" id="experience">
+          <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
+            <Clouds items={clouds.morning} />
+            <div className="-mb-5 md:sticky md:top-24 md:col-span-3 md:mb-0 md:self-start">
+              <h2 data-reveal className="section-label" id="experience-heading">Experience</h2>
+              <p data-reveal className="mt-8 flex flex-wrap gap-x-4 gap-y-1 md:mt-2 md:flex-col">
+                <span className="font-medium">Itech-Rar Solutions, Inc.</span>{" "}
+                <span className="text-ink/70">300 hours</span>
+              </p>
             </div>
-            <div className="md:col-span-8 md:col-start-5">
-              <p className="text-sm text-black/65">Itech-Rar Solutions, Inc.</p>
-              <h2 className="mt-4 text-[clamp(2.2rem,5vw,4.5rem)] font-medium leading-[1] tracking-[-0.05em]">
-                Full Stack Developer (OJT)
-              </h2>
-              {/* TODO: add 1 to 3 bullets on what YOU built in the ERP, plus dates. */}
-              <dl className="mt-14 border-t border-black/25 md:mt-20">
-                <div className="grid gap-2 border-b border-black/25 py-5 sm:grid-cols-[10rem_1fr]">
-                  <dt className="text-sm text-black/65">Duration</dt>
-                  <dd className="text-lg">300 OJT hours</dd>
-                </div>
-                <div className="grid gap-2 border-b border-black/25 py-5 sm:grid-cols-[10rem_1fr]">
-                  <dt className="text-sm text-black/65">Project</dt>
-                  <dd className="text-lg">Construction ERP system</dd>
-                </div>
-                {stack.map((group) => (
+            <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
+              <h3 data-reveal className="text-balance text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.03em]">
+                Full Stack Developer, OJT
+              </h3>
+              <p data-reveal className="mt-5 max-w-[65ch] text-ink/70">
+                Worked across the full stack of a Construction ERP system using
+                Laravel/PHP, Vue.js, Tailwind CSS, MySQL, and Docker.
+              </p>
+              <dl className="mt-10 divide-y divide-white/70 rounded-3xl bg-white/45 p-6 ring-1 ring-white/60 backdrop-blur-sm md:p-8">
+                {ojt.map(([title, text]) => (
                   <div
-                    className="grid gap-2 border-b border-black/25 py-5 sm:grid-cols-[10rem_1fr]"
-                    key={group.label}
+                    className="grid gap-1 py-3.5 first:pt-0 last:pb-0 lg:grid-cols-[16rem_1fr] lg:gap-6"
+                    key={title}
                   >
-                    <dt className="text-sm text-black/65">{group.label}</dt>
-                    <dd className="text-lg">{group.items.join(", ")}</dd>
+                    <dt className="font-semibold">{title}</dt>
+                    <dd className="text-[0.9375rem] leading-relaxed text-ink/70">{text}</dd>
                   </div>
                 ))}
               </dl>
@@ -250,85 +706,143 @@ export default function App() {
           </div>
         </section>
 
-        {/* Projects */}
-        <section className="mx-auto max-w-[1440px] px-5 py-20 md:px-10 md:py-28" id="projects">
-          <div className="grid gap-14 md:grid-cols-12">
-            <div className="md:col-span-3">
-              <p className="eyebrow">Projects</p>
+        {/* Projects (noon) */}
+        <section aria-labelledby="projects-heading" className="sky-noon" id="projects">
+          <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
+            <Clouds items={clouds.noon} />
+            <div className="md:sticky md:top-24 md:col-span-3 md:self-start">
+              <h2 data-reveal className="section-label" id="projects-heading">Projects</h2>
             </div>
-            <article className="md:col-span-8 md:col-start-5">
-              <p className="text-sm text-black/65">Machine learning · Academic project</p>
-              <h2 className="mt-4 text-[clamp(1.8rem,3.6vw,3.2rem)] font-medium leading-[1.05] tracking-[-0.04em]">
-                Clustering &amp; Classification of Lifestyle Habits for Identifying Stress Levels
-              </h2>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-black/70">
-                A machine learning model that predicts stress levels from seven
-                lifestyle habits.
-              </p>
-              {/* TODO: add a GitHub or report link when available. */}
-              <dl className="mt-14 grid gap-8 border-t border-black/25 pt-8 sm:grid-cols-2">
-                <div>
-                  <dd className="text-5xl font-medium tracking-[-0.05em] md:text-7xl">93.24%</dd>
-                  <dt className="mt-2 text-sm text-black/65">Test accuracy</dt>
-                </div>
-                <div>
-                  <dd className="text-5xl font-medium tracking-[-0.05em] md:text-7xl">&gt; 0.95</dd>
-                  <dt className="mt-2 text-sm text-black/65">Macro AUC-ROC</dt>
-                </div>
-              </dl>
-            </article>
+            <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
+              <h3 data-reveal className="text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.1] tracking-[-0.02em]">Client websites</h3>
+              <p className="mt-3 max-w-[65ch] text-ink/70">{webProjectsIntro}</p>
+              <div className="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
+                <p className="text-sm text-ink/70 sm:pt-2">Stack</p>
+                <Tags items={webStack} />
+              </div>
+              {webProjects.map((site, index) => (
+                <article className={"web-project " + (index ? "mt-20 md:mt-28" : "mt-10")} key={site.title}>
+                  <div className="relative md:mb-24" data-reveal>
+                    {site.images.map((image, i) => (
+                      <BrowserFrame
+                        className={
+                          i === 0
+                            ? "shot-main shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)]"
+                            : "shot-side hidden shadow-[0_18px_40px_-16px_rgb(16_32_46/0.55)] md:absolute md:-bottom-10 md:-right-4 md:block lg:-right-6 md:w-[55%]"
+                        }
+                        domain={new URL(site.url).host}
+                        image={image}
+                        key={image.src}
+                      />
+                    ))}
+                  </div>
+                  <h4 className="mt-8 text-balance text-[clamp(1.375rem,2.2vw,1.875rem)] font-semibold leading-[1.1] tracking-[-0.03em]">
+                    {site.title}
+                  </h4>
+                  <p className="mt-2 flex flex-wrap items-center gap-x-5">
+                    <span className="text-ink/70">{site.place}</span>
+                    <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href={site.url} rel="noreferrer" target="_blank">
+                      Visit site <span aria-hidden="true">↗</span>
+                      <span className="sr-only"> (opens in new tab)</span>
+                    </a>
+                  </p>
+                  <p className="mt-3 max-w-[65ch] text-ink/70">{site.summary}</p>
+                  <p className="mt-4 max-w-[65ch] text-sm text-ink/70">
+                    <span className="font-medium text-ink">Features: </span>
+                    {site.features.join(", ")}
+                  </p>
+                  {site.contributions.length > 0 && (
+                    <div className="mt-6">
+                      <p className="font-semibold">My contributions</p>
+                      <ul className="mt-2 list-disc pl-5 text-ink/70">
+                        {site.contributions.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </article>
+              ))}
+              <h3 data-reveal className="mt-20 text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.1] tracking-[-0.02em] md:mt-28">Undergraduate thesis</h3>
+              {projects.map((project) => (
+                <article key={project.title}>
+                  <h4 data-reveal className="mt-6 text-balance text-[clamp(1.375rem,2.2vw,1.875rem)] font-semibold leading-[1.1] tracking-[-0.03em]">
+                    {project.title}
+                  </h4>
+                  <p className="mt-2 text-ink/70">{project.tag}</p>
+                  <p className="mt-5 max-w-[65ch] text-ink/70">{project.body}</p>
+                  <dl className="mt-8 grid grid-cols-2 gap-3 sm:gap-4">
+                    {project.stats.map(([value, label]) => (
+                      <Stat key={label} label={label} value={value} />
+                    ))}
+                  </dl>
+                </article>
+              ))}
+              {/* TODO: add GitHub or report link when available. */}
+            </div>
           </div>
         </section>
 
-        {/* Skills */}
-        <section className="border-y border-black/25 bg-[#deded9]" id="skills">
-          <div className="mx-auto grid max-w-[1440px] gap-14 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
-            <div className="md:col-span-3">
-              <p className="eyebrow">Technical skills</p>
+        {/* Skills (afternoon) */}
+        <section aria-labelledby="skills-heading" className="sky-afternoon" id="skills">
+          <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
+            <Clouds items={clouds.afternoon} />
+            <div className="md:sticky md:top-24 md:col-span-3 md:self-start">
+              <h2 data-reveal className="section-label" id="skills-heading">Technical skills</h2>
             </div>
-            <div className="grid gap-10 md:col-span-8 md:col-start-5">
+            <div className="grid gap-6 md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
               {skills.map((group) => (
-                <div className="grid gap-4 sm:grid-cols-[10rem_1fr]" key={group.label}>
-                  <h3 className="text-sm text-black/65">{group.label}</h3>
-                  <Tags items={group.items} />
+                <div className="grid gap-3 sm:grid-cols-[10rem_1fr] sm:gap-6" key={group.label}>
+                  <h3 className="text-sm text-ink/70 sm:pt-2">{group.label}</h3>
+                  <Tags items={group.items} strong={group.strong} />
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Education */}
-        <section className="bg-[#11110f] text-[#f2f2ed]" id="education">
-          <div className="mx-auto grid max-w-[1440px] gap-14 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
-            <div className="md:col-span-3">
-              <p className="eyebrow text-white/65">Education</p>
+        <div aria-hidden="true" className="sky-sunset h-[28vh] min-h-[180px] md:h-[24vh]" data-sunset />
+
+        {/* Education (dusk) */}
+        <section aria-labelledby="education-heading" className="sky-dusk text-moon" id="education">
+          <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
+            <Stars count={10} faint seed={3} />
+            <div className="-mb-5 md:sticky md:top-24 md:col-span-3 md:mb-0 md:self-start">
+              <h2 data-reveal className="section-label" id="education-heading">Education</h2>
+              <p data-reveal className="mt-8 flex flex-wrap gap-x-4 gap-y-1 md:mt-2 md:flex-col">
+                <span className="font-medium">University of San Carlos</span>{" "}
+                <span className="text-moon/72">2023 to 2026</span>
+              </p>
             </div>
-            <div className="md:col-span-8 md:col-start-5">
-              <p className="text-sm text-white/65">University of San Carlos · 2023 to 2026</p>
-              <h2 className="mt-4 text-[clamp(2.2rem,5vw,4.5rem)] font-medium leading-[1] tracking-[-0.05em]">
+            <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
+              <h3 data-reveal className="text-balance text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.03em]">
                 Bachelor of Science in Computer Science
-              </h2>
-              <dl className="mt-14 border-t border-white/25">
-                <div className="grid gap-2 border-b border-white/25 py-5 sm:grid-cols-[10rem_1fr]">
-                  <dt className="text-sm text-white/65">GWA</dt>
+              </h3>
+              <dl className="mt-10 divide-y divide-white/10 rounded-3xl bg-white/6 p-6 ring-1 ring-white/12 md:p-8">
+                <div className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-6">
+                  <dt className="text-sm text-moon/72">GWA</dt>
                   <dd className="text-lg">1.54</dd>
                 </div>
-                <div className="grid gap-2 border-b border-white/25 py-5 sm:grid-cols-[10rem_1fr]">
-                  <dt className="text-sm text-white/65">Honors</dt>
+                <div className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-6">
+                  <dt className="text-sm text-moon/72">Honors</dt>
                   <dd className="text-lg">Dean&apos;s Lister</dd>
                 </div>
-                <div className="grid gap-2 border-b border-white/25 py-5 sm:grid-cols-[10rem_1fr]">
-                  <dt className="text-sm text-white/65">Senior high school</dt>
-                  <dd className="text-lg">STEM, University of San Carlos · 2021 to 2023</dd>
+                <div className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-6">
+                  <dt className="text-sm text-moon/72">Senior high school</dt>
+                  <dd className="text-lg">
+                    STEM, University of San Carlos{" "}
+                    <span className="ml-2 text-moon/72">2021 to 2023</span>
+                  </dd>
                 </div>
                 {certifications.map((cert) => (
                   <div
-                    className="grid gap-2 border-b border-white/25 py-5 sm:grid-cols-[10rem_1fr]"
+                    className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-6"
                     key={cert.title}
                   >
-                    <dt className="text-sm text-white/65">Certification</dt>
+                    <dt className="text-sm text-moon/72">Certification</dt>
                     <dd className="text-lg">
-                      {cert.title} · {cert.year}
+                      {cert.title}{" "}
+                      <span className="ml-2 text-moon/72">{cert.year}</span>
                     </dd>
                   </div>
                 ))}
@@ -337,85 +851,100 @@ export default function App() {
           </div>
         </section>
 
-        {/* About */}
-        <section className="mx-auto max-w-[1440px] px-5 py-20 md:px-10 md:py-28" id="about">
-          <div className="grid gap-14 md:grid-cols-12">
-            <div className="md:col-span-3">
-              <p className="eyebrow">About</p>
+        {/* About (night) */}
+        <section aria-labelledby="about-heading" className="sky-night text-moon" id="about">
+          <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
+            <Stars count={14} seed={17} />
+            <div className="md:sticky md:top-24 md:col-span-3 md:self-start">
+              <h2 data-reveal className="section-label" id="about-heading">About</h2>
             </div>
-            <div className="md:col-span-8 md:col-start-5">
-              <p className="text-[clamp(1.8rem,3.6vw,3.2rem)] font-medium leading-[1.1] tracking-[-0.04em]">
+            <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
+              <p data-reveal className="text-balance text-[clamp(1.625rem,3vw,2.5rem)] font-medium leading-[1.2] tracking-[-0.02em]">
                 I&apos;m eager to learn from real-world experience, contribute to
                 team projects, and grow into a reliable and capable developer.
               </p>
-              <div className="mt-14 border-t border-black/25 pt-8">
-                <p className="text-sm text-black/65">Languages</p>
-                <p className="mt-4 text-lg">English, Filipino</p>
+              <div className="mt-10">
+                <p className="text-sm text-moon/72">Languages</p>
+                <p className="mt-1 text-lg">English, Filipino</p>
               </div>
-            </div>
-
-            <div className="md:col-span-12">
-              <p className="eyebrow mb-6">Beyond the screen</p>
-              <div className="grid border-l border-t border-black/25 sm:grid-cols-2 lg:grid-cols-4">
-                {interests.map((interest) => (
-                  <article
-                    className="group flex min-h-[18rem] flex-col border-b border-r border-black/25 p-6 transition-colors hover:bg-[#deded9]"
-                    key={interest.number}
-                  >
-                    <span className="text-xs tracking-[0.18em] text-black/55">{interest.number}</span>
-                    <div
-                      aria-hidden="true"
-                      className="flex flex-1 items-center justify-center text-black/25 transition-colors group-hover:text-black/45"
-                    >
-                      {interest.visual}
-                    </div>
-                    <h3 className="text-xl font-medium tracking-tight">{interest.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-black/65">{interest.description}</p>
-                  </article>
-                ))}
+              <div className="mt-16">
+                <h3 className="text-[clamp(1.5rem,2.4vw,2rem)] font-semibold tracking-[-0.02em]">Beyond the screen</h3>
+                <div data-play data-reveal className="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2">
+                  {interests.map((interest) => (
+                    <article key={interest.title}>
+                      <div aria-hidden="true" className="flex h-12 items-center text-moon/60">
+                        {interest.visual}
+                      </div>
+                      <h4 className="mt-4 text-xl font-semibold">{interest.title}</h4>
+                      <p className="mt-2 text-[0.9375rem] leading-relaxed text-moon/72">{interest.description}</p>
+                    </article>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Contact */}
-        <section className="border-t border-black/25 bg-[#deded9] px-5 py-20 md:px-10 md:py-24" id="contact">
-          <div className="mx-auto max-w-[1440px]">
-            <p className="eyebrow text-black/65">Contact</p>
+        {/* Contact (deep night) */}
+        <section aria-labelledby="contact-heading" className="sky-deep text-moon" id="contact">
+          <div className="relative z-[1] mx-auto max-w-[1200px] px-5 py-20 md:px-10 md:py-28">
+            <Stars count={12} seed={31}>
+              <span className="shooting-star" />
+            </Stars>
+            <h2 data-reveal className="section-label" id="contact-heading">Contact</h2>
             <a
-              className="group mt-8 flex items-end justify-between border-b border-black/35 pb-5"
+              data-reveal
+              className="group mt-8 flex items-end gap-6 md:gap-12"
               href={`mailto:${profile.email}`}
             >
-              <span className="text-[clamp(3rem,8vw,8rem)] font-medium leading-none tracking-[-0.06em]">
+              <span className="text-[clamp(3rem,11vw,9rem)] font-semibold leading-[0.9] tracking-[-0.04em]">
                 Say hello.
+                <span className="sr-only"> Email {profile.shortName}</span>
               </span>
-              <span className="mb-2 flex size-12 items-center justify-center rounded-full border border-black/40 transition-colors group-hover:bg-black group-hover:text-white md:mb-4 md:size-16">
+              <span className="mb-2 flex size-14 shrink-0 items-center justify-center rounded-full border border-moon/60 transition-colors duration-200 group-hover:bg-moon group-hover:text-ink md:mb-4 md:size-20">
                 <ArrowIcon />
               </span>
             </a>
-            <footer className="mt-16 flex flex-col gap-6 text-sm text-black/70 sm:flex-row sm:items-end sm:justify-between md:mt-24">
+            <footer className="mt-16 flex flex-col gap-6 text-sm text-moon/72 sm:flex-row sm:items-end sm:justify-between md:mt-24">
               <div>
-                <a className="block text-black hover:underline" href={`mailto:${profile.email}`}>
+                <a className="-my-3 block py-3 font-medium text-moon underline-offset-4 hover:underline" href={`mailto:${profile.email}`}>
                   {profile.email}
                 </a>
-                <span>{profile.location} · Open to new opportunities</span>
+                <span className="block">{profile.location}</span>{" "}
+                <span className="block">Open to entry-level software development roles</span>
               </div>
               <div className="flex flex-wrap gap-6">
-                <a className="hover:text-black" href={profile.github} rel="noreferrer" target="_blank">
+                <a className="-my-3 inline-block py-3 hover:text-moon" href={profile.github} rel="noreferrer" target="_blank">
                   GitHub
+                  <span className="sr-only"> (opens in new tab)</span>
                 </a>
                 {profile.linkedin && (
-                  <a className="hover:text-black" href={profile.linkedin} rel="noreferrer" target="_blank">
+                  <a className="-my-3 inline-block py-3 hover:text-moon" href={profile.linkedin} rel="noreferrer" target="_blank">
                     LinkedIn
+                    <span className="sr-only"> (opens in new tab)</span>
                   </a>
                 )}
-                <a className="hover:text-black" download href={profile.resume}>
+                <a className="-my-3 inline-block py-3 hover:text-moon" download href={profile.resume}>
                   Resume (PDF)
                 </a>
               </div>
-              <a className="hover:text-black" href="#top">
-                Back to top ↑
-              </a>
+              <div className="flex flex-wrap gap-6">
+                <button
+                  aria-pressed={still}
+                  className="-my-3 inline-flex cursor-pointer items-center gap-2 py-3 hover:text-moon aria-pressed:text-moon motion-reduce:hidden"
+                  onClick={() => setStill((s) => !s)}
+                  type="button"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={"size-2 rounded-full border border-current" + (still ? " bg-current" : "")}
+                  />
+                  Pause animations
+                </button>
+                <a className="-my-3 inline-block py-3 hover:text-moon" href="#top">
+                  Back to top <span aria-hidden="true">↑</span>
+                </a>
+              </div>
             </footer>
           </div>
         </section>
