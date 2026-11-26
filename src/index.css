@@ -8,6 +8,11 @@
 }
 
 @layer base {
+  /* Certificate dialog: stop the page scrolling behind it. */
+  html:has(.cert-dialog[open]) {
+    overflow: hidden;
+  }
+
   :root {
     /* Sky stops, dawn to deep night. Each section ends on the next one's start color. */
     --sky-dawn: #d9e3ec;

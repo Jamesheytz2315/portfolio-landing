@@ -19,20 +19,39 @@ const skills = [
   { label: "Tools", items: ["Git", "GitHub", "GitLab", "Nginx", "Railway", "Vercel", "Claude AI"], strong: false },
 ];
 
+const ojtStack = ["Laravel", "PHP", "Vue.js", "MySQL", "Docker", "JavaScript", "Tailwind CSS", "REST API development", "Eloquent ORM", "Git", "GitLab", "Nginx", "Claude AI"];
+
 /* Where each skill was used, for the Skills filter. Skills missing here render as plain, unclickable pills. */
 const skillUse = [
-  { label: "OJT, Construction ERP", items: ["Laravel", "PHP", "Vue.js", "MySQL", "Docker", "JavaScript", "Tailwind CSS", "REST API development", "Eloquent ORM", "Git", "GitLab", "Nginx", "Claude AI"] },
+  { label: "OJT, Construction ERP", items: ojtStack },
   { label: "Client websites", items: ["Next.js", "React", "TypeScript", "Tailwind CSS", "PostgreSQL", "Prisma", "NextAuth", "Git", "GitHub", "Railway"] },
   { label: "ML thesis", items: ["K-Means clustering", "Logistic regression"] },
   { label: "This portfolio", items: ["React", "TypeScript", "Tailwind CSS", "HTML", "CSS", "Git", "GitHub", "Vercel"] },
 ];
 
-const ojt = [
-  ["Procurement module", "Built Purchase Request (PR) and Purchase Order (PO) workflows, including creation, editing, status tracking, and PO generation from approved requests, plus Supplier Management."],
-  ["BOM import", "Implemented Excel-based Bill of Materials imports for materials and services, with row validation before saving to the database."],
-  ["Access control and calendar", "Restricted features and actions across modules by user role and authority. Built calendar event and notes management features."],
-  ["Engineering practices", "Designed MySQL tables with Laravel migrations and wrote Eloquent/SQL queries for filtering, searching, and status tracking. Built Laravel controllers, routes, validation and REST API endpoints, plus Vue.js components styled with Tailwind CSS. Ran Laravel, MySQL and Nginx in Docker and used Git/GitLab."],
-  ["AI-assisted development", "Used Claude AI and agentic coding workflows for code generation, codebase analysis, debugging, and implementation planning."],
+const ojtCertificate = {
+  src: "/images/certificates/ojt-certificate.webp",
+  alt: "Certificate of completion from ITECH-RAR Solutions, Inc. awarded to James Matthew C. Garcia for 300 hours of internship, March 5 to June 22, 2026",
+  caption: "300 hours of internship, March 5 to June 22, 2026.",
+};
+
+const ojtGroups = [
+  {
+    heading: "What I built",
+    rows: [
+      ["Procurement module", "Built Purchase Request (PR) and Purchase Order (PO) workflows, including creation, editing, status tracking, and PO generation from approved requests, plus supplier management."],
+      ["BOM import", "Implemented Excel-based Bill of Materials imports for materials and services, with row validation before saving to the database."],
+      ["Access control and calendar", "Restricted features and actions across modules by user role and authority. Built calendar event and notes management features."],
+    ],
+  },
+  {
+    heading: "How I worked",
+    rows: [
+      ["Database and API", "Designed MySQL tables with Laravel migrations and wrote Eloquent/SQL queries for filtering, searching, and status tracking. Built Laravel controllers, routes, validation and REST API endpoints."],
+      ["Frontend and tooling", "Built Vue.js components styled with Tailwind CSS. Ran Laravel, MySQL and Nginx in Docker and used Git/GitLab."],
+      ["AI-assisted development", "Used Claude AI and agentic coding workflows for code generation, codebase analysis, debugging, and implementation planning."],
+    ],
+  },
 ];
 
 const projects = [
@@ -460,6 +479,51 @@ function SkillExplorer() {
   );
 }
 
+/* OJT certificate as a pinned paper thumbnail that opens a native modal dialog (focus trap, Escape and focus return come from <dialog>). */
+function CertificateCard() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button
+        aria-haspopup="dialog"
+        className="group mt-6 flex min-h-11 w-full max-w-[20rem] cursor-pointer items-center gap-4 text-left md:mt-8 md:flex-col md:items-start md:gap-3"
+        onClick={() => dialog.current?.showModal()}
+        type="button"
+      >
+        <span className="block w-28 shrink-0 rotate-[-1.5deg] rounded-xl bg-white p-1.5 shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-ink/10 md:w-full">
+          <img alt="" className="block h-auto w-full rounded-lg" decoding="async" height={1242} loading="lazy" src={ojtCertificate.src} width={1600} />
+        </span>
+        <span className="text-sm font-medium underline decoration-ink/40 underline-offset-4 group-hover:decoration-ink">View certificate</span>
+      </button>
+      <dialog
+        aria-labelledby="ojt-cert-title"
+        className="cert-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl bg-white/85 p-0 text-ink shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-white/60 backdrop-blur-md backdrop:bg-ink/60 backdrop:backdrop-blur-sm"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        }}
+        ref={dialog}
+      >
+        <div className="p-3 sm:p-4">
+          <div className="flex items-start justify-between gap-4 px-1 pb-3">
+            <div>
+              <p className="font-semibold" id="ojt-cert-title">Certificate of completion</p>
+              <p className="text-sm text-ink/70">{ojtCertificate.caption}</p>
+            </div>
+            <button
+              className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full bg-ink px-5 text-sm font-medium text-moon transition-colors duration-200 hover:bg-ink/85"
+              onClick={() => dialog.current?.close()}
+              type="button"
+            >
+              Close
+            </button>
+          </div>
+          <img alt={ojtCertificate.alt} className="block h-auto w-full rounded-2xl" decoding="async" height={1242} src={ojtCertificate.src} width={1600} />
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 /* Screenshot in a frosted "browser window" frame; the top bar is decorative. */
 function BrowserFrame({
   domain,
@@ -763,29 +827,38 @@ export default function App() {
             <div className="-mb-5 md:sticky md:top-24 md:col-span-3 md:mb-0 md:self-start">
               <h2 data-reveal className="section-label" id="experience-heading">Experience</h2>
               <p data-reveal className="mt-8 flex flex-wrap gap-x-4 gap-y-1 md:mt-2 md:flex-col">
-                <span className="font-medium">Itech-Rar Solutions, Inc.</span>{" "}
+                <span className="font-medium">ITECH-RAR Solutions, Inc.</span>{" "}
+                <span className="text-ink/70">Mar 5 to Jun 22, 2026</span>{" "}
                 <span className="text-ink/70">300 hours</span>
               </p>
+              <CertificateCard />
             </div>
             <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
               <h3 data-reveal className="text-balance text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.03em]">
                 Full Stack Developer, OJT
               </h3>
               <p data-reveal className="mt-5 max-w-[65ch] text-ink/70">
-                Worked across the full stack of a Construction ERP system using
-                Laravel/PHP, Vue.js, Tailwind CSS, MySQL, and Docker.
+                Worked across the full stack of a Construction ERP system.
               </p>
-              <dl className="mt-10 divide-y divide-white/70 rounded-3xl bg-white/45 p-6 ring-1 ring-white/60 backdrop-blur-sm md:p-8">
-                {ojt.map(([title, text]) => (
-                  <div
-                    className="grid gap-1 py-3.5 first:pt-0 last:pb-0 lg:grid-cols-[16rem_1fr] lg:gap-6"
-                    key={title}
-                  >
-                    <dt className="font-semibold">{title}</dt>
-                    <dd className="text-[0.9375rem] leading-relaxed text-ink/70">{text}</dd>
+              <div className="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
+                <p className="text-sm text-ink/70 sm:pt-2">Stack</p>
+                <Tags items={ojtStack} />
+              </div>
+              <div className="mt-10 rounded-3xl bg-white/45 p-6 ring-1 ring-white/60 backdrop-blur-sm md:p-8">
+                {ojtGroups.map((group, index) => (
+                  <div className={index ? "mt-8 border-t border-white/70 pt-8" : ""} key={group.heading}>
+                    <h4 className="text-sm font-medium text-ink/70">{group.heading}</h4>
+                    <dl className="mt-4 divide-y divide-white/70">
+                      {group.rows.map(([title, text]) => (
+                        <div className="py-4 first:pt-0 last:pb-0" key={title}>
+                          <dt className="font-semibold">{title}</dt>
+                          <dd className="mt-1 max-w-[65ch] text-[0.9375rem] leading-relaxed text-ink/70">{text}</dd>
+                        </div>
+                      ))}
+                    </dl>
                   </div>
                 ))}
-              </dl>
+              </div>
             </div>
           </div>
         </section>
