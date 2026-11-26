@@ -7,7 +7,7 @@ const profile = {
   location: "Cebu City, Philippines",
   github: "https://github.com/Jamesheytz2315",
   linkedin: "", // TODO: paste your LinkedIn URL here. It stays hidden while empty.
-  resume: "/resume/James-Garcia-Resume.pdf",
+  resume: "", // TODO: owner is finishing the resume. Set to "/resume/James-Garcia-Resume.pdf" when the final PDF is in public/resume/. Links stay hidden while empty.
 };
 
 const skills = [
@@ -17,6 +17,14 @@ const skills = [
   { label: "Data and auth", items: ["PostgreSQL", "Prisma", "Eloquent ORM", "NextAuth"], strong: false },
   { label: "Machine learning", items: ["K-Means clustering", "Logistic regression"], strong: false },
   { label: "Tools", items: ["Git", "GitHub", "GitLab", "Nginx", "Railway", "Vercel", "Claude AI"], strong: false },
+];
+
+/* Where each skill was used, for the Skills filter. Skills missing here render as plain, unclickable pills. */
+const skillUse = [
+  { label: "OJT, Construction ERP", items: ["Laravel", "PHP", "Vue.js", "MySQL", "Docker", "JavaScript", "Tailwind CSS", "REST API development", "Eloquent ORM", "Git", "GitLab", "Nginx", "Claude AI"] },
+  { label: "Client websites", items: ["Next.js", "React", "TypeScript", "Tailwind CSS", "PostgreSQL", "Prisma", "NextAuth", "Git", "GitHub", "Railway"] },
+  { label: "ML thesis", items: ["K-Means clustering", "Logistic regression"] },
+  { label: "This portfolio", items: ["React", "TypeScript", "Tailwind CSS", "HTML", "CSS", "Git", "GitHub", "Vercel"] },
 ];
 
 const ojt = [
@@ -43,10 +51,9 @@ type WebProject = {
   summary: string;
   features: string[];
   images: { src: string; alt: string }[];
-  contributions: string[];
 };
 
-const webProjectsIntro = "Two live venue websites on one shared booking platform.";
+const webProjectsIntro = "Co-developed two live venue websites using a shared booking platform, contributing to both frontend and backend development.";
 
 const webStack = ["Next.js 14", "React 18", "TypeScript", "Prisma", "PostgreSQL", "Tailwind CSS", "NextAuth", "Railway"];
 
@@ -61,7 +68,6 @@ const webProjects: WebProject[] = [
       { src: "/images/projects/picklers-ridge-home.jpg", alt: "Picklers Ridge home page with the venue hero and Book a court button" },
       { src: "/images/projects/picklers-ridge-booking.jpg", alt: "Picklers Ridge booking page showing the four-court schedule grid" },
     ],
-    contributions: [], // TODO: owner to list their own contributions
   },
   {
     title: "TWC Pickleball Court",
@@ -73,7 +79,6 @@ const webProjects: WebProject[] = [
       { src: "/images/projects/twc-home.jpg", alt: "TWC Pickleball Court home page with the venue hero and booking buttons" },
       { src: "/images/projects/twc-booking.jpg", alt: "TWC Pickleball Court booking page showing the three-court schedule grid" },
     ],
-    contributions: [], // TODO: owner to list their own contributions
   },
 ];
 
@@ -385,6 +390,76 @@ function Tags({ items, strong = false }: { items: string[]; strong?: boolean }) 
   );
 }
 
+/* Skill groups with a project filter: pick a project to dim unrelated skills, pick a skill to see where it was used. */
+function SkillExplorer() {
+  const [filter, setFilter] = useState("");
+  const [picked, setPicked] = useState("");
+  const usedIn = (skill: string) => skillUse.filter((p) => p.items.includes(skill)).map((p) => p.label);
+  const active = skillUse.find((p) => p.label === filter);
+
+  return (
+    <>
+      <div aria-labelledby="skill-filter-label" className="grid gap-3 sm:grid-cols-[10rem_1fr] sm:gap-6" role="group">
+        <p className="text-sm text-ink/70 sm:pt-1.5" id="skill-filter-label">Show skills from</p>
+        <div className="flex flex-wrap gap-2">
+          {["", ...skillUse.map((p) => p.label)].map((label) => (
+            <button
+              aria-pressed={filter === label}
+              className="cursor-pointer rounded-full px-3.5 py-1.5 text-sm ring-1 ring-inset ring-ink/15 transition-colors hover:bg-white/70 aria-pressed:bg-ink aria-pressed:text-moon aria-pressed:ring-ink"
+              key={label || "all"}
+              onClick={() => setFilter(label)}
+              type="button"
+            >
+              {label || "All"}
+            </button>
+          ))}
+        </div>
+      </div>
+      {skills.map((group) => {
+        const pickedHere = group.items.includes(picked);
+        return (
+          <div className="grid gap-3 sm:grid-cols-[10rem_1fr] sm:gap-6" key={group.label}>
+            <h3 className="text-sm text-ink/70 sm:pt-2">{group.label}</h3>
+            <div>
+              <ul className="flex flex-wrap gap-2">
+                {group.items.map((item) => {
+                  const look =
+                    "tag rounded-full px-4 py-2 text-sm " +
+                    (group.strong ? "bg-ink text-moon" : "bg-white/50 ring-1 ring-inset ring-ink/15") +
+                    (active && !active.items.includes(item) ? " is-dim" : "");
+                  return (
+                    <li className="flex" key={item}>
+                      {usedIn(item).length ? (
+                        <button
+                          aria-pressed={picked === item}
+                          className={look + " cursor-pointer aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-ink"}
+                          onClick={() => setPicked(picked === item ? "" : item)}
+                          type="button"
+                        >
+                          {item}
+                        </button>
+                      ) : (
+                        <span className={look}>{item}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p aria-live="polite" className="text-sm text-ink/70">
+                {pickedHere && (
+                  <span className="mt-3 block">
+                    <span className="font-medium text-ink">{picked}</span> used in {usedIn(picked).join(", ")}
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 /* Screenshot in a frosted "browser window" frame; the top bar is decorative. */
 function BrowserFrame({
   domain,
@@ -561,15 +636,17 @@ export default function App() {
               <li><a className="nav-link" href="#education">Education</a></li>
               <li><a className="nav-link" href="#about">About</a></li>
               <li><a className="nav-link" href="#contact">Contact</a></li>
-              <li>
-                <a
-                  className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-ink px-5 text-moon transition-colors duration-200 hover:bg-ink/85 focus-visible:outline-offset-[-5px]"
-                  download
-                  href={profile.resume}
-                >
-                  Resume
-                </a>
-              </li>
+              {profile.resume && (
+                <li>
+                  <a
+                    className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-ink px-5 text-moon transition-colors duration-200 hover:bg-ink/85 focus-visible:outline-offset-[-5px]"
+                    download
+                    href={profile.resume}
+                  >
+                    Resume
+                  </a>
+                </li>
+              )}
               <li aria-hidden="true" className="nav-indicator" />
             </ul>
           </nav>
@@ -604,15 +681,22 @@ export default function App() {
                   websites and a machine learning thesis.
                 </p>
                 <div className="hero-rise mt-8 flex flex-wrap items-center gap-3 [--d:340ms]">
+                  {profile.resume && (
+                    <a
+                      className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 text-sm font-medium text-moon transition-colors duration-200 hover:bg-ink/85 focus-visible:outline-ink"
+                      download
+                      href={profile.resume}
+                    >
+                      Download resume
+                    </a>
+                  )}
                   <a
-                    className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 text-sm font-medium text-moon transition-colors duration-200 hover:bg-ink/85 focus-visible:outline-ink"
-                    download
-                    href={profile.resume}
-                  >
-                    Download resume
-                  </a>
-                  <a
-                    className="inline-flex min-h-12 items-center rounded-full border border-ink/60 px-6 text-sm font-medium transition-colors duration-200 hover:bg-white/50"
+                    className={
+                      "inline-flex min-h-12 items-center rounded-full px-6 text-sm font-medium transition-colors duration-200 " +
+                      (profile.resume
+                        ? "border border-ink/60 hover:bg-white/50"
+                        : "bg-ink text-moon hover:bg-ink/85 focus-visible:outline-ink")
+                    }
                     href="#contact"
                   >
                     Contact me
@@ -751,16 +835,6 @@ export default function App() {
                     <span className="font-medium text-ink">Features: </span>
                     {site.features.join(", ")}
                   </p>
-                  {site.contributions.length > 0 && (
-                    <div className="mt-6">
-                      <p className="font-semibold">My contributions</p>
-                      <ul className="mt-2 list-disc pl-5 text-ink/70">
-                        {site.contributions.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
                 </article>
               ))}
               <h3 data-reveal className="mt-20 text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.1] tracking-[-0.02em] md:mt-28">Undergraduate thesis</h3>
@@ -791,12 +865,7 @@ export default function App() {
               <h2 data-reveal className="section-label" id="skills-heading">Technical skills</h2>
             </div>
             <div className="grid gap-6 md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
-              {skills.map((group) => (
-                <div className="grid gap-3 sm:grid-cols-[10rem_1fr] sm:gap-6" key={group.label}>
-                  <h3 className="text-sm text-ink/70 sm:pt-2">{group.label}</h3>
-                  <Tags items={group.items} strong={group.strong} />
-                </div>
-              ))}
+              <SkillExplorer />
             </div>
           </div>
         </section>
@@ -924,9 +993,11 @@ export default function App() {
                     <span className="sr-only"> (opens in new tab)</span>
                   </a>
                 )}
-                <a className="-my-3 inline-block py-3 hover:text-moon" download href={profile.resume}>
-                  Resume (PDF)
-                </a>
+                {profile.resume && (
+                  <a className="-my-3 inline-block py-3 hover:text-moon" download href={profile.resume}>
+                    Resume (PDF)
+                  </a>
+                )}
               </div>
               <div className="flex flex-wrap gap-6">
                 <button

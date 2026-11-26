@@ -226,7 +226,14 @@
   /* Skill pills: shadow lives on a pseudo-element so hover only animates opacity/translate. */
   .tag {
     position: relative;
-    transition: translate 200ms ease;
+    transition:
+      translate 200ms ease,
+      opacity 250ms ease;
+  }
+
+  /* Skills filter: pills outside the chosen project fade back. */
+  .tag.is-dim {
+    opacity: 0.3;
   }
 
   .tag::after {
