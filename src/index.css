@@ -8,8 +8,8 @@
 }
 
 @layer base {
-  /* Certificate dialog: stop the page scrolling behind it. */
-  html:has(.cert-dialog[open]) {
+  /* Lightbox dialogs: stop the page scrolling behind them. */
+  html:has(.lightbox[open]) {
     overflow: hidden;
   }
 

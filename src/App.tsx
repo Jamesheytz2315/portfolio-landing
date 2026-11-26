@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 const profile = {
   name: "James Matthew C. Garcia",
@@ -13,11 +13,13 @@ const profile = {
 const skills = [
   { label: "Core stack", items: ["Laravel", "PHP", "Vue.js", "MySQL", "Docker"], strong: true },
   { label: "Languages", items: ["JavaScript", "TypeScript", "Python", "Java", "C"], strong: false },
-  { label: "Web", items: ["React", "Next.js", "Tailwind CSS", "HTML", "CSS", "REST API development"], strong: false },
+  { label: "Web", items: ["React", "Next.js", "Tailwind CSS", "HTML", "CSS", "REST API development", "Streamlit"], strong: false },
   { label: "Data and auth", items: ["PostgreSQL", "Prisma", "Eloquent ORM", "NextAuth"], strong: false },
-  { label: "Machine learning", items: ["K-Means clustering", "Logistic regression"], strong: false },
-  { label: "Tools", items: ["Git", "GitHub", "GitLab", "Nginx", "Railway", "Vercel", "Claude AI"], strong: false },
+  { label: "Machine learning", items: ["Scikit-learn", "Pandas", "NumPy", "Matplotlib", "Seaborn", "K-Means clustering", "Logistic regression"], strong: false },
+  { label: "Tools", items: ["Git", "GitHub", "GitLab", "Nginx", "Railway", "Vercel", "Jupyter Notebook", "Claude AI"], strong: false },
 ];
+
+const thesisStack = ["Python", "Pandas", "NumPy", "Scikit-learn", "Matplotlib", "Seaborn", "Streamlit", "Jupyter Notebook", "GitHub"];
 
 const ojtStack = ["Laravel", "PHP", "Vue.js", "MySQL", "Docker", "JavaScript", "Tailwind CSS", "REST API development", "Eloquent ORM", "Git", "GitLab", "Nginx", "Claude AI"];
 
@@ -25,7 +27,7 @@ const ojtStack = ["Laravel", "PHP", "Vue.js", "MySQL", "Docker", "JavaScript", "
 const skillUse = [
   { label: "OJT, Construction ERP", items: ojtStack },
   { label: "Client websites", items: ["Next.js", "React", "TypeScript", "Tailwind CSS", "PostgreSQL", "Prisma", "NextAuth", "Git", "GitHub", "Railway"] },
-  { label: "ML thesis", items: ["K-Means clustering", "Logistic regression"] },
+  { label: "ML thesis", items: [...thesisStack, "K-Means clustering", "Logistic regression"] },
   { label: "This portfolio", items: ["React", "TypeScript", "Tailwind CSS", "HTML", "CSS", "Git", "GitHub", "Vercel"] },
 ];
 
@@ -60,6 +62,26 @@ const projects = [
     tag: "Machine learning",
     body: "Combined K-Means clustering and Multinomial Logistic Regression to analyze seven lifestyle factors and classify stress levels into Low, Medium and High.",
     stats: [["93.24%", "Test accuracy"], ["> 0.95", "Macro AUC-ROC"]],
+    prototype: {
+      summary: "Prototype app: enter seven daily habits to get a predicted stress level, a lifestyle cluster, the top contributing factors and personalized recommendations.",
+      shots: [
+        {
+          label: "Input",
+          caption: "Daily habits form: sleep, social media, work, physical activity, diet, smoking and alcohol.",
+          image: { src: "/images/projects/thesis-input.webp", width: 911, height: 1182, alt: "Stress Level Predictor form with sliders for sleep, social media, work and physical activity hours, and menus for diet quality, smoking and alcohol" },
+        },
+        {
+          label: "Results",
+          caption: "Predicted stress level, lifestyle cluster and ranked contributing factors.",
+          image: { src: "/images/projects/thesis-results.webp", width: 885, height: 1223, alt: "Results screen showing a Medium predicted stress level, the Balanced Lifestyle cluster, and three ranked contributing factors with research citations" },
+        },
+        {
+          label: "Recommendations",
+          caption: "Positive habits already in place and prioritized recommendations, with research citations.",
+          image: { src: "/images/projects/thesis-recommendations.webp", width: 787, height: 1118, alt: "Positive habits list and three priority recommendations with research citations" },
+        },
+      ],
+    },
   },
 ];
 
@@ -479,25 +501,34 @@ function SkillExplorer() {
   );
 }
 
-/* OJT certificate as a pinned paper thumbnail that opens a native modal dialog (focus trap, Escape and focus return come from <dialog>). */
-function CertificateCard() {
+type LightboxImage = { src: string; alt: string; width: number; height: number };
+
+/* Thumbnail button that opens the full image in a native modal dialog (focus trap, Escape and focus return come from <dialog>). */
+function Lightbox({
+  image,
+  title,
+  caption,
+  buttonClassName,
+  dialogWidth,
+  children,
+}: {
+  image: LightboxImage;
+  title: string;
+  caption: string;
+  buttonClassName: string;
+  dialogWidth: string;
+  children: ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   return (
     <>
-      <button
-        aria-haspopup="dialog"
-        className="group mt-6 flex min-h-11 w-full max-w-[20rem] cursor-pointer items-center gap-4 text-left md:mt-8 md:flex-col md:items-start md:gap-3"
-        onClick={() => dialog.current?.showModal()}
-        type="button"
-      >
-        <span className="block w-28 shrink-0 rotate-[-1.5deg] rounded-xl bg-white p-1.5 shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-ink/10 md:w-full">
-          <img alt="" className="block h-auto w-full rounded-lg" decoding="async" height={1242} loading="lazy" src={ojtCertificate.src} width={1600} />
-        </span>
-        <span className="text-sm font-medium underline decoration-ink/40 underline-offset-4 group-hover:decoration-ink">View certificate</span>
+      <button aria-haspopup="dialog" className={"group cursor-pointer text-left " + buttonClassName} onClick={() => dialog.current?.showModal()} type="button">
+        {children}
       </button>
       <dialog
-        aria-labelledby="ojt-cert-title"
-        className="cert-dialog m-auto max-h-[calc(100dvh-2rem)] w-[min(60rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl bg-white/85 p-0 text-ink shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-white/60 backdrop-blur-md backdrop:bg-ink/60 backdrop:backdrop-blur-sm"
+        aria-labelledby={titleId}
+        className={"lightbox m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-white/85 p-0 text-ink shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-white/60 backdrop-blur-md backdrop:bg-ink/60 backdrop:backdrop-blur-sm " + dialogWidth}
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}
@@ -506,8 +537,8 @@ function CertificateCard() {
         <div className="p-3 sm:p-4">
           <div className="flex items-start justify-between gap-4 px-1 pb-3">
             <div>
-              <p className="font-semibold" id="ojt-cert-title">Certificate of completion</p>
-              <p className="text-sm text-ink/70">{ojtCertificate.caption}</p>
+              <p className="font-semibold" id={titleId}>{title}</p>
+              <p className="text-sm text-ink/70">{caption}</p>
             </div>
             <button
               className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full bg-ink px-5 text-sm font-medium text-moon transition-colors duration-200 hover:bg-ink/85"
@@ -517,10 +548,28 @@ function CertificateCard() {
               Close
             </button>
           </div>
-          <img alt={ojtCertificate.alt} className="block h-auto w-full rounded-2xl" decoding="async" height={1242} src={ojtCertificate.src} width={1600} />
+          <img alt={image.alt} className="block h-auto w-full rounded-2xl" decoding="async" height={image.height} src={image.src} width={image.width} />
         </div>
       </dialog>
     </>
+  );
+}
+
+/* OJT certificate as a pinned paper thumbnail in the Experience label column. */
+function CertificateCard() {
+  return (
+    <Lightbox
+      buttonClassName="mt-6 flex min-h-11 w-full max-w-[20rem] items-center gap-4 md:mt-8 md:flex-col md:items-start md:gap-3"
+      caption={ojtCertificate.caption}
+      dialogWidth="w-[min(60rem,calc(100vw-2rem))]"
+      image={{ src: ojtCertificate.src, alt: ojtCertificate.alt, width: 1600, height: 1242 }}
+      title="Certificate of completion"
+    >
+      <span className="block w-28 shrink-0 rotate-[-1.5deg] rounded-xl bg-white p-1.5 shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-ink/10 md:w-full">
+        <img alt="" className="block h-auto w-full rounded-lg" decoding="async" height={1242} loading="lazy" src={ojtCertificate.src} width={1600} />
+      </span>
+      <span className="text-sm font-medium underline decoration-ink/40 underline-offset-4 group-hover:decoration-ink">View certificate</span>
+    </Lightbox>
   );
 }
 
@@ -838,7 +887,7 @@ export default function App() {
                 Full Stack Developer, OJT
               </h3>
               <p data-reveal className="mt-5 max-w-[65ch] text-ink/70">
-                Worked across the full stack of a Construction ERP system.
+                Worked across the full stack of a Construction ERP system developed for a business client.
               </p>
               <div className="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
                 <p className="text-sm text-ink/70 sm:pt-2">Stack</p>
@@ -918,11 +967,45 @@ export default function App() {
                   </h4>
                   <p className="mt-2 text-ink/70">{project.tag}</p>
                   <p className="mt-5 max-w-[65ch] text-ink/70">{project.body}</p>
+                  <div className="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
+                    <p className="text-sm text-ink/70 sm:pt-2">Stack</p>
+                    <Tags items={thesisStack} />
+                  </div>
                   <dl className="mt-8 grid grid-cols-2 gap-3 sm:gap-4">
                     {project.stats.map(([value, label]) => (
                       <Stat key={label} label={label} value={value} />
                     ))}
                   </dl>
+                  <p className="mt-10 max-w-[65ch] text-ink/70">{project.prototype.summary}</p>
+                  <ul className="-mx-5 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0">
+                    {project.prototype.shots.map((shot) => (
+                      <li className="w-[62%] shrink-0 snap-start sm:w-auto" key={shot.label}>
+                        <Lightbox
+                          buttonClassName="block w-full"
+                          caption={shot.caption}
+                          dialogWidth="w-[min(40rem,calc(100vw-2rem))]"
+                          image={shot.image}
+                          title={shot.label}
+                        >
+                          <span className="block rounded-2xl bg-ink p-1.5 shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-white/60">
+                            <img
+                              alt=""
+                              className="block aspect-[3/4] w-full rounded-xl object-cover object-top"
+                              decoding="async"
+                              height={shot.image.height}
+                              loading="lazy"
+                              src={shot.image.src}
+                              width={shot.image.width}
+                            />
+                          </span>
+                          <span className="mt-2.5 flex min-h-11 items-center text-sm font-medium underline decoration-ink/40 underline-offset-4 group-hover:decoration-ink">
+                            {shot.label}
+                            <span className="sr-only"> screenshot, opens full size</span>
+                          </span>
+                        </Lightbox>
+                      </li>
+                    ))}
+                  </ul>
                 </article>
               ))}
               {/* TODO: add GitHub or report link when available. */}
