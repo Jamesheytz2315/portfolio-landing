@@ -209,19 +209,6 @@ const interests = [
 
 const sectionIds = ["experience", "projects", "skills", "education", "about", "contact"];
 
-/* Decorative drifting clouds per day section: [top, width, duration s, delay s, opacity]. */
-type Cloud = [top: string, width: string, duration: number, delay: number, opacity: number];
-
-const clouds: Record<"dawn" | "morning" | "noon" | "afternoon", Cloud[]> = {
-  dawn: [["6%", "min(26rem, 70vw)", 120, -30, 0.4], ["58%", "min(20rem, 55vw)", 90, -62, 0.3]],
-  morning: [["4%", "min(22rem, 60vw)", 100, -70, 0.35], ["46%", "min(28rem, 75vw)", 140, -20, 0.3], ["82%", "min(18rem, 50vw)", 75, -40, 0.25]],
-  noon: [["10%", "min(24rem, 65vw)", 110, -55, 0.45], ["68%", "min(20rem, 55vw)", 85, -15, 0.35]],
-  afternoon: [["8%", "min(20rem, 55vw)", 95, -48, 0.35], ["60%", "min(26rem, 70vw)", 130, -90, 0.3]],
-};
-
-/* Full-viewport-width decorative layer, painted above the sun but below section content. */
-const skyLayer = "pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden";
-
 /* Scroll reveal: fade + slide-up once per element, staggered per batch. */
 function useScrollReveal() {
   useLayoutEffect(() => {
@@ -282,6 +269,56 @@ function usePlayInView() {
     return () => {
       io.disconnect();
       targets.forEach((el) => el.classList.remove("is-playing"));
+    };
+  }, []);
+}
+
+/*
+ * Cursor spotlight on the paper dot grid: a small layer of accent dots follows the mouse (transform only),
+ * with its background offset so its dots land exactly on the grid. Mouse and trackpad only; off under
+ * reduced motion, and hidden by CSS under html[data-still].
+ */
+function usePaperSpotlight() {
+  useEffect(() => {
+    const paper = document.querySelector<HTMLElement>(".paper");
+    const spot = document.querySelector<HTMLElement>("[data-spot]");
+    if (
+      !paper ||
+      !spot ||
+      !window.matchMedia("(hover: hover) and (pointer: fine)").matches ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    const tile = 24; // must match the .paper::before background-size
+    let frame = 0;
+    let x = 0;
+    let y = 0;
+    const draw = () => {
+      frame = 0;
+      const half = spot.offsetWidth / 2;
+      const left = x - half;
+      const top = y - half;
+      const gridX = (paper.clientWidth - tile) / 2; // the grid is positioned at 50% 0
+      spot.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+      spot.style.backgroundPosition = `${gridX - left}px ${-top}px`;
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const rect = paper.getBoundingClientRect();
+      x = e.clientX - rect.left;
+      y = e.clientY - rect.top;
+      spot.classList.add("is-on");
+      if (!frame) frame = requestAnimationFrame(draw);
+    };
+    const leave = () => spot.classList.remove("is-on");
+    paper.addEventListener("pointermove", move, { passive: true });
+    paper.addEventListener("pointerleave", leave);
+    return () => {
+      cancelAnimationFrame(frame);
+      paper.removeEventListener("pointermove", move);
+      paper.removeEventListener("pointerleave", leave);
+      spot.classList.remove("is-on");
     };
   }, []);
 }
@@ -371,60 +408,6 @@ function useActiveNav() {
         indicator.style.removeProperty("--nav-x");
         indicator.style.removeProperty("--nav-w");
       }
-    };
-  }, []);
-}
-
-/*
- * Scroll-linked sun. Arcs from lower-left to lower-right until the sunset band is
- * centred in the viewport, then sinks behind the band's horizon (70%) and fades out.
- */
-function useSky() {
-  useEffect(() => {
-    const band = document.querySelector<HTMLElement>("[data-sunset]");
-    const sun = document.querySelector<HTMLElement>("[data-sun]");
-    if (!band || !sun || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const root = document.documentElement;
-    const props = ["--sun-x", "--sun-y", "--sun-o", "--sun-clip"];
-    let frame = 0;
-
-    const update = () => {
-      frame = 0;
-      if (root.hasAttribute("data-still")) return; // sun is hidden while paused
-      const vw = root.clientWidth;
-      const vh = window.innerHeight;
-      const scroll = window.scrollY;
-      const rect = band.getBoundingClientRect();
-      const bandTop = rect.top + scroll;
-      const end = Math.max(1, bandTop + rect.height / 2 - vh / 2);
-      const out = bandTop + rect.height - vh / 2;
-      const p = Math.min(1, Math.max(0, scroll / end));
-      const setY = vh / 2 + rect.height * 0.2;
-      const x = vw * (0.12 + 0.76 * p);
-      const y = (1 - p) * vh * 0.78 + p * setY - Math.sin(Math.PI * p) * vh * 0.58;
-      const opacity = scroll <= end ? 1 : Math.max(0, 1 - (scroll - end) / Math.max(1, out - end));
-      const horizon = rect.top + rect.height * 0.7;
-      const size = sun.offsetHeight;
-      const clip = Math.min(size, Math.max(0, y + size / 2 - horizon));
-      sun.style.setProperty("--sun-x", `${x}px`);
-      sun.style.setProperty("--sun-y", `${y}px`);
-      sun.style.setProperty("--sun-o", String(opacity));
-      sun.style.setProperty("--sun-clip", `${clip}px`);
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-
-    root.dataset.sky = "";
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (frame) cancelAnimationFrame(frame);
-      delete root.dataset.sky;
-      props.forEach((prop) => sun.style.removeProperty(prop));
     };
   }, []);
 }
@@ -635,57 +618,6 @@ function BrowserFrame({
   );
 }
 
-function Clouds({ items }: { items: Cloud[] }) {
-  return (
-    <div aria-hidden="true" className={skyLayer} data-play>
-      {items.map(([top, width, duration, delay, opacity]) => (
-        <span
-          className="cloud"
-          key={top}
-          style={{ top, width, opacity, animationDuration: `${duration}s`, animationDelay: `${delay}s` }}
-        />
-      ))}
-    </div>
-  );
-}
-
-/* Twinkling stars at deterministic, evenly spread positions (R2 low-discrepancy sequence). */
-function Stars({
-  count,
-  seed,
-  faint = false,
-  children,
-}: {
-  count: number;
-  seed: number;
-  faint?: boolean;
-  children?: ReactNode;
-}) {
-  return (
-    <div aria-hidden="true" className={skyLayer + (faint ? " opacity-50" : "")} data-play>
-      {Array.from({ length: count }, (_, i) => {
-        const n = i + seed;
-        const size = 1.5 + (i % 3) * 0.5;
-        return (
-          <span
-            className="twinkle"
-            key={i}
-            style={{
-              left: `${((n * 0.7548777) % 1) * 100}%`,
-              top: `${((n * 0.5698403) % 1) * 100}%`,
-              width: size,
-              height: size,
-              animationDuration: `${2.5 + ((n * 1.37) % 3.5)}s`,
-              animationDelay: `${-((n * 0.83) % 5)}s`,
-            }}
-          />
-        );
-      })}
-      {children}
-    </div>
-  );
-}
-
 /*
  * Stat tile whose number counts up once on first view. Screen readers get the final
  * value from the sr-only span; the animated copy is aria-hidden.
@@ -737,7 +669,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   }, [value]);
 
   return (
-    <div className="flex flex-col-reverse rounded-3xl bg-white/45 p-4 ring-1 ring-white/60 sm:p-5 md:p-6">
+    <div className="flex flex-col-reverse rounded-3xl bg-white/45 p-4 ring-1 ring-white/60 backdrop-blur-sm sm:p-5 md:p-6">
       <dt className="mt-1 text-sm text-ink/70">{label}</dt>
       <dd className="text-3xl font-semibold tracking-[-0.03em] sm:text-5xl md:text-6xl">
         <span className="sr-only">{value}</span>
@@ -750,23 +682,20 @@ function Stat({ value, label }: { value: string; label: string }) {
 export default function App() {
   useScrollReveal();
   useActiveNav();
-  useSky();
   usePlayInView();
+  usePaperSpotlight();
   const [still, setStill] = useState<boolean>(false);
 
-  /* WCAG 2.2.2: html[data-still] pauses the ambient loops and hides the sun (see index.css). */
+  /* WCAG 2.2.2: html[data-still] pauses the interest-icon loops (see index.css). */
   useEffect(() => {
     const root = document.documentElement;
     root.toggleAttribute("data-still", still);
-    if (!still) window.dispatchEvent(new Event("scroll")); // let useSky re-place the sun
     return () => root.removeAttribute("data-still");
   }, [still]);
 
   return (
     <div className="flow-root min-h-screen overflow-x-clip bg-(--sky-dawn) text-ink" id="top">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-30 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-moon">Skip to content</a>
-      <div aria-hidden="true" className="sun" data-sun />
-      <div aria-hidden="true" className="grain" />
       <header className="sticky top-3 z-20 mx-3 mt-3 md:mx-5">
         <div className="header-pill mx-auto flex h-14 max-w-[1100px] items-center justify-between gap-4 rounded-full bg-white/65 pl-5 pr-1.5 shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-ink/10 backdrop-blur-md">
           <a className="whitespace-nowrap py-3 font-semibold" href="#top">
@@ -798,277 +727,286 @@ export default function App() {
       </header>
 
       <main className="focus:outline-none" id="main" tabIndex={-1}>
-        {/* Hero (dawn) */}
-        <section className="sky-dawn">
-          <div className="relative z-[1] mx-auto max-w-[1200px] px-5 pb-16 pt-10 md:px-10 md:pb-24 md:pt-10">
-            <Clouds items={clouds.dawn} />
-            <div className="grid items-center gap-12 md:grid-cols-12 md:gap-8">
-              <div className="md:col-span-7">
-                <p className="hero-rise inline-flex items-start gap-2.5 rounded-2xl bg-white/60 px-4 py-2 text-sm font-medium [--d:60ms] sm:rounded-full">
-                  <span aria-hidden="true" className="mt-[0.4rem] size-2 shrink-0 rounded-full bg-sea" />
-                  Open to entry-level software development roles
-                </p>
-                <h1 className="mt-6 text-[clamp(2.5rem,6vw,5.75rem)] font-semibold leading-[0.9] tracking-[-0.03em]">
-                  <span className="hero-line"><span>James Matthew</span></span>{" "}
-                  <span className="hero-line"><span>Garcia</span></span>
-                </h1>
-                <p className="hero-rise mt-6 text-[clamp(1.375rem,2.4vw,2rem)] font-semibold leading-tight tracking-[-0.02em] [--d:180ms]">
-                  Full Stack Developer{" "}
-                  <span className="mt-1 block text-lg font-normal tracking-normal text-ink/70 md:text-xl">
-                    Laravel, Vue.js and MySQL
-                  </span>
-                </p>
-                <p className="hero-rise mt-6 max-w-[36rem] text-ink/70 [--d:260ms] md:text-lg">
-                  Computer Science graduate with 300 hours of full stack OJT on a
-                  Construction ERP. I build web application features with Laravel,
-                  PHP, Vue.js and MySQL. Projects include two live court-booking
-                  websites and a machine learning thesis.
-                </p>
-                <div className="hero-rise mt-8 flex flex-wrap items-center gap-3 [--d:340ms]">
-                  {profile.resume && (
+        <div className="paper">
+          <div aria-hidden="true" className="paper-spot" data-spot />
+          {/* Hero (dawn) */}
+          <section className="sky-dawn">
+            <div className="relative z-[1] mx-auto max-w-[1200px] px-5 pb-16 pt-10 md:px-10 md:pb-24 md:pt-10">
+              <div className="grid items-center gap-12 md:grid-cols-12 md:gap-8">
+                <div className="md:col-span-7">
+                  <p className="hero-rise inline-flex items-start gap-2.5 rounded-2xl bg-white/60 px-4 py-2 text-sm font-medium [--d:60ms] sm:rounded-full">
+                    <span aria-hidden="true" className="mt-[0.4rem] size-2 shrink-0 rounded-full bg-sea" />
+                    Open to new roles and projects
+                  </p>
+                  <h1 className="mt-6 text-[clamp(2.5rem,6vw,5.75rem)] font-semibold leading-[0.9] tracking-[-0.03em]">
+                    <span className="hero-line"><span>James Matthew</span></span>{" "}
+                    <span className="hero-line"><span>Garcia</span></span>
+                  </h1>
+                  <p className="hero-rise mt-6 text-[clamp(1.375rem,2.4vw,2rem)] font-semibold leading-tight tracking-[-0.02em] [--d:180ms]">
+                    Full Stack Developer{" "}
+                    <span className="mt-1 block text-lg font-normal tracking-normal text-ink/70 md:text-xl">
+                      Laravel, Vue.js and MySQL
+                    </span>
+                  </p>
+                  <p className="hero-rise mt-6 max-w-[36rem] text-ink/70 [--d:260ms] md:text-lg">
+                    Computer Science graduate with 300 hours of full stack OJT on a
+                    Construction ERP. I build web application features with Laravel,
+                    PHP, Vue.js and MySQL. Projects include two live court-booking
+                    websites and a machine learning thesis.
+                  </p>
+                  <div className="hero-rise mt-8 flex flex-wrap items-center gap-3 [--d:340ms]">
+                    {profile.resume && (
+                      <a
+                        className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 text-sm font-medium text-moon transition-colors duration-200 hover:bg-ink/85 focus-visible:outline-ink"
+                        download
+                        href={profile.resume}
+                      >
+                        Download resume
+                      </a>
+                    )}
                     <a
-                      className="inline-flex min-h-12 items-center rounded-full bg-ink px-6 text-sm font-medium text-moon transition-colors duration-200 hover:bg-ink/85 focus-visible:outline-ink"
-                      download
-                      href={profile.resume}
+                      className={
+                        "inline-flex min-h-12 items-center rounded-full px-6 text-sm font-medium transition-colors duration-200 " +
+                        (profile.resume
+                          ? "border border-ink/60 hover:bg-white/50"
+                          : "bg-ink text-moon hover:bg-ink/85 focus-visible:outline-ink")
+                      }
+                      href="#contact"
                     >
-                      Download resume
+                      Contact me
                     </a>
-                  )}
-                  <a
-                    className={
-                      "inline-flex min-h-12 items-center rounded-full px-6 text-sm font-medium transition-colors duration-200 " +
-                      (profile.resume
-                        ? "border border-ink/60 hover:bg-white/50"
-                        : "bg-ink text-moon hover:bg-ink/85 focus-visible:outline-ink")
-                    }
-                    href="#contact"
-                  >
-                    Contact me
-                  </a>
-                </div>
-                <div className="hero-rise mt-3 flex flex-wrap gap-x-6 [--d:420ms]">
-                  <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href={profile.github} rel="noreferrer" target="_blank">
-                    GitHub <span aria-hidden="true">↗</span>
-                    <span className="sr-only"> (opens in new tab)</span>
-                  </a>
-                  {profile.linkedin && (
-                    <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href={profile.linkedin} rel="noreferrer" target="_blank">
-                      LinkedIn <span aria-hidden="true">↗</span>
+                  </div>
+                  <div className="hero-rise mt-3 flex flex-wrap gap-x-6 [--d:420ms]">
+                    <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href={profile.github} rel="noreferrer" target="_blank">
+                      GitHub <span aria-hidden="true">↗</span>
                       <span className="sr-only"> (opens in new tab)</span>
                     </a>
-                  )}
-                  <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href="#experience">
-                    View experience <span aria-hidden="true">↓</span>
-                  </a>
+                    {profile.linkedin && (
+                      <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href={profile.linkedin} rel="noreferrer" target="_blank">
+                        LinkedIn <span aria-hidden="true">↗</span>
+                        <span className="sr-only"> (opens in new tab)</span>
+                      </a>
+                    )}
+                    <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href="#experience">
+                      View experience <span aria-hidden="true">↓</span>
+                    </a>
+                  </div>
+                </div>
+
+                <figure className="relative order-first mx-auto w-40 sm:w-56 md:order-none md:col-span-5 md:mx-0 md:w-full md:max-w-[22rem] md:justify-self-end">
+                  <div
+                    aria-hidden="true"
+                    className="hero-glow absolute -inset-[30%] bg-[radial-gradient(closest-side,rgb(246_217_168/0.55),transparent)]"
+                  />
+                  <img
+                    alt={`Portrait of ${profile.name}`}
+                    className="arch hero-portrait relative aspect-[4/5] w-full object-cover"
+                    decoding="async"
+                    fetchPriority="high"
+                    height={1000}
+                    onError={(e) => {
+                      e.currentTarget.closest("figure")?.setAttribute("hidden", "");
+                    }}
+                    src="/images/profile.jpg"
+                    width={800}
+                  />
+                  <span aria-hidden="true" className="arch hero-portrait pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/70" />
+                  <figcaption className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/70 px-3.5 py-1.5 text-xs font-medium backdrop-blur-sm">
+                    Cebu City, PH
+                  </figcaption>
+                </figure>
+              </div>
+
+              <dl className="mt-12 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4">
+                <div>
+                  <dt className="text-sm text-ink/70">Education</dt>
+                  <dd className="mt-1">BS Computer Science, USC, 2026<span className="block">Dean&apos;s Lister, <span className="whitespace-nowrap">GWA 1.54</span></span></dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-ink/70">Experience</dt>
+                  <dd className="mt-1">300-hour Full Stack OJT</dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
+          {/* Experience (morning) */}
+          <section aria-labelledby="experience-heading" className="sky-morning" id="experience">
+            <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
+              <div className="-mb-5 md:sticky md:top-24 md:col-span-3 md:mb-0 md:self-start">
+                <h2 data-reveal className="section-label" id="experience-heading">Experience</h2>
+                <p data-reveal className="mt-8 flex flex-wrap gap-x-4 gap-y-1 md:mt-2 md:flex-col">
+                  <span className="font-medium">ITECH-RAR Solutions, Inc.</span>{" "}
+                  <span className="text-ink/70">Mar 5 to Jun 22, 2026</span>{" "}
+                  <span className="text-ink/70">300 hours</span>
+                </p>
+                <CertificateCard cert={ojtCertificate} />
+              </div>
+              <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
+                <h3 data-reveal className="text-balance text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.03em]">
+                  Full Stack Developer, OJT
+                </h3>
+                <p data-reveal className="mt-5 max-w-[65ch] text-ink/70">
+                  Worked across the full stack of a Construction ERP system developed for a business client.
+                </p>
+                <div className="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
+                  <p className="text-sm text-ink/70 sm:pt-2">Stack</p>
+                  <Tags items={ojtStack} />
+                </div>
+                <div className="mt-10 rounded-3xl bg-white/45 p-6 ring-1 ring-white/60 backdrop-blur-sm md:p-8">
+                  {ojtGroups.map((group, index) => (
+                    <div className={index ? "mt-8 border-t border-white/70 pt-8" : ""} key={group.heading}>
+                      <h4 className="text-sm font-medium text-ink/70">{group.heading}</h4>
+                      <dl className="mt-4 divide-y divide-white/70">
+                        {group.rows.map(([title, text]) => (
+                          <div className="py-4 first:pt-0 last:pb-0" key={title}>
+                            <dt className="font-semibold">{title}</dt>
+                            <dd className="mt-1 max-w-[65ch] text-[0.9375rem] leading-relaxed text-ink/70">{text}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  ))}
                 </div>
               </div>
-
-              <figure className="relative order-first mx-auto w-40 sm:w-56 md:order-none md:col-span-5 md:mx-0 md:w-full md:max-w-[22rem] md:justify-self-end">
-                <div
-                  aria-hidden="true"
-                  className="hero-glow absolute -inset-[30%] bg-[radial-gradient(closest-side,rgb(246_217_168/0.55),transparent)]"
-                />
-                <img
-                  alt={`Portrait of ${profile.name}`}
-                  className="arch hero-portrait relative aspect-[4/5] w-full object-cover"
-                  decoding="async"
-                  fetchPriority="high"
-                  height={1000}
-                  onError={(e) => {
-                    e.currentTarget.closest("figure")?.setAttribute("hidden", "");
-                  }}
-                  src="/images/profile.jpg"
-                  width={800}
-                />
-                <span aria-hidden="true" className="arch hero-portrait pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/70" />
-                <figcaption className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/70 px-3.5 py-1.5 text-xs font-medium backdrop-blur-sm">
-                  Cebu City, PH
-                </figcaption>
-              </figure>
             </div>
+          </section>
 
-            <dl className="mt-12 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4">
-              <div>
-                <dt className="text-sm text-ink/70">Education</dt>
-                <dd className="mt-1">BS Computer Science, USC, 2026<span className="block">Dean&apos;s Lister</span></dd>
+          {/* Projects (noon) */}
+          <section aria-labelledby="projects-heading" className="sky-noon" id="projects">
+            <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
+              <div className="md:sticky md:top-24 md:col-span-3 md:self-start">
+                <h2 data-reveal className="section-label" id="projects-heading">Projects</h2>
               </div>
-              <div>
-                <dt className="text-sm text-ink/70">Experience</dt>
-                <dd className="mt-1">300-hour Full Stack OJT</dd>
-              </div>
-            </dl>
-          </div>
-        </section>
-
-        {/* Experience (morning) */}
-        <section aria-labelledby="experience-heading" className="sky-morning" id="experience">
-          <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
-            <Clouds items={clouds.morning} />
-            <div className="-mb-5 md:sticky md:top-24 md:col-span-3 md:mb-0 md:self-start">
-              <h2 data-reveal className="section-label" id="experience-heading">Experience</h2>
-              <p data-reveal className="mt-8 flex flex-wrap gap-x-4 gap-y-1 md:mt-2 md:flex-col">
-                <span className="font-medium">ITECH-RAR Solutions, Inc.</span>{" "}
-                <span className="text-ink/70">Mar 5 to Jun 22, 2026</span>{" "}
-                <span className="text-ink/70">300 hours</span>
-              </p>
-              <CertificateCard cert={ojtCertificate} />
-            </div>
-            <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
-              <h3 data-reveal className="text-balance text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.03em]">
-                Full Stack Developer, OJT
-              </h3>
-              <p data-reveal className="mt-5 max-w-[65ch] text-ink/70">
-                Worked across the full stack of a Construction ERP system developed for a business client.
-              </p>
-              <div className="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
-                <p className="text-sm text-ink/70 sm:pt-2">Stack</p>
-                <Tags items={ojtStack} />
-              </div>
-              <div className="mt-10 rounded-3xl bg-white/45 p-6 ring-1 ring-white/60 backdrop-blur-sm md:p-8">
-                {ojtGroups.map((group, index) => (
-                  <div className={index ? "mt-8 border-t border-white/70 pt-8" : ""} key={group.heading}>
-                    <h4 className="text-sm font-medium text-ink/70">{group.heading}</h4>
-                    <dl className="mt-4 divide-y divide-white/70">
-                      {group.rows.map(([title, text]) => (
-                        <div className="py-4 first:pt-0 last:pb-0" key={title}>
-                          <dt className="font-semibold">{title}</dt>
-                          <dd className="mt-1 max-w-[65ch] text-[0.9375rem] leading-relaxed text-ink/70">{text}</dd>
-                        </div>
+              <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
+                <h3 data-reveal className="text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.1] tracking-[-0.02em]">Client websites</h3>
+                <p className="mt-3 max-w-[65ch] text-ink/70">{webProjectsIntro}</p>
+                <div className="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
+                  <p className="text-sm text-ink/70 sm:pt-2">Stack</p>
+                  <Tags items={webStack} />
+                </div>
+                {webProjects.map((site, index) => (
+                  <article className={"web-project " + (index ? "mt-20 md:mt-28" : "mt-10")} key={site.title}>
+                    <div className="relative md:mb-24" data-reveal>
+                      {site.images.map((image, i) => (
+                        <BrowserFrame
+                          className={
+                            i === 0
+                              ? "shot-main shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)]"
+                              : "shot-side hidden shadow-[0_18px_40px_-16px_rgb(16_32_46/0.55)] md:absolute md:-bottom-10 md:-right-4 md:block lg:-right-6 md:w-[55%]"
+                          }
+                          domain={new URL(site.url).host}
+                          image={image}
+                          key={image.src}
+                        />
+                      ))}
+                    </div>
+                    <h4 className="mt-8 text-balance text-[clamp(1.375rem,2.2vw,1.875rem)] font-semibold leading-[1.1] tracking-[-0.03em]">
+                      {site.title}
+                    </h4>
+                    <p className="mt-2 flex flex-wrap items-center gap-x-5">
+                      <span className="text-ink/70">{site.place}</span>
+                      <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href={site.url} rel="noreferrer" target="_blank">
+                        Visit site <span aria-hidden="true">↗</span>
+                        <span className="sr-only"> (opens in new tab)</span>
+                      </a>
+                    </p>
+                    <p className="mt-3 max-w-[65ch] text-ink/70">{site.summary}</p>
+                    <p className="mt-4 max-w-[65ch] text-sm text-ink/70">
+                      <span className="font-medium text-ink">Features: </span>
+                      {site.features.join(", ")}
+                    </p>
+                  </article>
+                ))}
+                <h3 data-reveal className="mt-20 text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.1] tracking-[-0.02em] md:mt-28">Undergraduate thesis</h3>
+                {projects.map((project) => (
+                  <article key={project.title}>
+                    <h4 data-reveal className="mt-6 text-balance text-[clamp(1.375rem,2.2vw,1.875rem)] font-semibold leading-[1.1] tracking-[-0.03em]">
+                      {project.title}
+                    </h4>
+                    <p className="mt-2 text-ink/70">{project.tag}</p>
+                    <p className="mt-5 max-w-[65ch] text-ink/70">{project.body}</p>
+                    <div className="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
+                      <p className="text-sm text-ink/70 sm:pt-2">Stack</p>
+                      <Tags items={thesisStack} />
+                    </div>
+                    <dl className="mt-8 grid grid-cols-2 gap-3 sm:gap-4">
+                      {project.stats.map(([value, label]) => (
+                        <Stat key={label} label={label} value={value} />
                       ))}
                     </dl>
-                  </div>
+                    <p className="mt-10 max-w-[65ch] text-ink/70">{project.prototype.summary}</p>
+                    <ul className="-mx-5 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0">
+                      {project.prototype.shots.map((shot) => (
+                        <li className="w-[62%] shrink-0 snap-start sm:w-auto" key={shot.label}>
+                          <Lightbox
+                            buttonClassName="block w-full"
+                            caption={shot.caption}
+                            dialogWidth="w-[min(40rem,calc(100vw-2rem))]"
+                            image={shot.image}
+                            title={shot.label}
+                          >
+                            <span className="block rounded-2xl bg-ink p-1.5 shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-white/60">
+                              <img
+                                alt=""
+                                className="block aspect-[3/4] w-full rounded-xl object-cover object-top"
+                                decoding="async"
+                                height={shot.image.height}
+                                loading="lazy"
+                                src={shot.image.src}
+                                width={shot.image.width}
+                              />
+                            </span>
+                            <span className="mt-2.5 flex min-h-11 items-center text-sm font-medium underline decoration-ink/40 underline-offset-4 group-hover:decoration-ink">
+                              {shot.label}
+                              <span className="sr-only"> screenshot, opens full size</span>
+                            </span>
+                          </Lightbox>
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
                 ))}
+                {/* TODO: add GitHub or report link when available. */}
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Projects (noon) */}
-        <section aria-labelledby="projects-heading" className="sky-noon" id="projects">
-          <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
-            <Clouds items={clouds.noon} />
-            <div className="md:sticky md:top-24 md:col-span-3 md:self-start">
-              <h2 data-reveal className="section-label" id="projects-heading">Projects</h2>
-            </div>
-            <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
-              <h3 data-reveal className="text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.1] tracking-[-0.02em]">Client websites</h3>
-              <p className="mt-3 max-w-[65ch] text-ink/70">{webProjectsIntro}</p>
-              <div className="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
-                <p className="text-sm text-ink/70 sm:pt-2">Stack</p>
-                <Tags items={webStack} />
+          {/* Skills (afternoon) */}
+          <section aria-labelledby="skills-heading" className="sky-afternoon" id="skills">
+            <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
+              <div className="md:sticky md:top-24 md:col-span-3 md:self-start">
+                <h2 data-reveal className="section-label" id="skills-heading">Technical skills</h2>
               </div>
-              {webProjects.map((site, index) => (
-                <article className={"web-project " + (index ? "mt-20 md:mt-28" : "mt-10")} key={site.title}>
-                  <div className="relative md:mb-24" data-reveal>
-                    {site.images.map((image, i) => (
-                      <BrowserFrame
-                        className={
-                          i === 0
-                            ? "shot-main shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)]"
-                            : "shot-side hidden shadow-[0_18px_40px_-16px_rgb(16_32_46/0.55)] md:absolute md:-bottom-10 md:-right-4 md:block lg:-right-6 md:w-[55%]"
-                        }
-                        domain={new URL(site.url).host}
-                        image={image}
-                        key={image.src}
-                      />
-                    ))}
-                  </div>
-                  <h4 className="mt-8 text-balance text-[clamp(1.375rem,2.2vw,1.875rem)] font-semibold leading-[1.1] tracking-[-0.03em]">
-                    {site.title}
-                  </h4>
-                  <p className="mt-2 flex flex-wrap items-center gap-x-5">
-                    <span className="text-ink/70">{site.place}</span>
-                    <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href={site.url} rel="noreferrer" target="_blank">
-                      Visit site <span aria-hidden="true">↗</span>
-                      <span className="sr-only"> (opens in new tab)</span>
-                    </a>
-                  </p>
-                  <p className="mt-3 max-w-[65ch] text-ink/70">{site.summary}</p>
-                  <p className="mt-4 max-w-[65ch] text-sm text-ink/70">
-                    <span className="font-medium text-ink">Features: </span>
-                    {site.features.join(", ")}
-                  </p>
-                </article>
-              ))}
-              <h3 data-reveal className="mt-20 text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.1] tracking-[-0.02em] md:mt-28">Undergraduate thesis</h3>
-              {projects.map((project) => (
-                <article key={project.title}>
-                  <h4 data-reveal className="mt-6 text-balance text-[clamp(1.375rem,2.2vw,1.875rem)] font-semibold leading-[1.1] tracking-[-0.03em]">
-                    {project.title}
-                  </h4>
-                  <p className="mt-2 text-ink/70">{project.tag}</p>
-                  <p className="mt-5 max-w-[65ch] text-ink/70">{project.body}</p>
-                  <div className="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
-                    <p className="text-sm text-ink/70 sm:pt-2">Stack</p>
-                    <Tags items={thesisStack} />
-                  </div>
-                  <dl className="mt-8 grid grid-cols-2 gap-3 sm:gap-4">
-                    {project.stats.map(([value, label]) => (
-                      <Stat key={label} label={label} value={value} />
-                    ))}
-                  </dl>
-                  <p className="mt-10 max-w-[65ch] text-ink/70">{project.prototype.summary}</p>
-                  <ul className="-mx-5 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0">
-                    {project.prototype.shots.map((shot) => (
-                      <li className="w-[62%] shrink-0 snap-start sm:w-auto" key={shot.label}>
-                        <Lightbox
-                          buttonClassName="block w-full"
-                          caption={shot.caption}
-                          dialogWidth="w-[min(40rem,calc(100vw-2rem))]"
-                          image={shot.image}
-                          title={shot.label}
-                        >
-                          <span className="block rounded-2xl bg-ink p-1.5 shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-white/60">
-                            <img
-                              alt=""
-                              className="block aspect-[3/4] w-full rounded-xl object-cover object-top"
-                              decoding="async"
-                              height={shot.image.height}
-                              loading="lazy"
-                              src={shot.image.src}
-                              width={shot.image.width}
-                            />
-                          </span>
-                          <span className="mt-2.5 flex min-h-11 items-center text-sm font-medium underline decoration-ink/40 underline-offset-4 group-hover:decoration-ink">
-                            {shot.label}
-                            <span className="sr-only"> screenshot, opens full size</span>
-                          </span>
-                        </Lightbox>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
-              {/* TODO: add GitHub or report link when available. */}
+              <div className="grid gap-6 md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
+                <SkillExplorer />
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
-        {/* Skills (afternoon) */}
-        <section aria-labelledby="skills-heading" className="sky-afternoon" id="skills">
-          <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
-            <Clouds items={clouds.afternoon} />
-            <div className="md:sticky md:top-24 md:col-span-3 md:self-start">
-              <h2 data-reveal className="section-label" id="skills-heading">Technical skills</h2>
-            </div>
-            <div className="grid gap-6 md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
-              <SkillExplorer />
-            </div>
-          </div>
-        </section>
-
-        <div aria-hidden="true" className="sky-sunset h-[28vh] min-h-[180px] md:h-[24vh]" data-sunset />
+        <div aria-hidden="true" className="sky-sunset h-[28vh] min-h-[180px] md:h-[24vh]" />
 
         {/* Education (dusk) */}
         <section aria-labelledby="education-heading" className="sky-dusk text-moon" id="education">
           <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
-            <Stars count={10} faint seed={3} />
             <div className="-mb-5 md:sticky md:top-24 md:col-span-3 md:mb-0 md:self-start">
               <h2 data-reveal className="section-label" id="education-heading">Education</h2>
-              <p data-reveal className="mt-8 flex flex-wrap gap-x-4 gap-y-1 md:mt-2 md:flex-col">
-                <span className="font-medium">University of San Carlos</span>{" "}
-                <span className="text-moon/72">2023 to 2026</span>
-              </p>
+              <div data-reveal className="mt-8 flex items-center gap-3 md:mt-4 md:flex-col md:items-start">
+                <img
+                  alt=""
+                  className="size-14 shrink-0 rounded-full bg-white p-1.5 ring-1 ring-white/12"
+                  decoding="async"
+                  height={154}
+                  loading="lazy"
+                  src="/images/usc-logo.webp"
+                  width={160}
+                />
+                <p className="flex flex-col">
+                  <span className="font-medium">University of San Carlos</span>
+                  <span className="text-moon/72">2023 to 2026</span>
+                </p>
+              </div>
               <CertificateCard cert={diploma} dark />
             </div>
             <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
@@ -1111,7 +1049,6 @@ export default function App() {
         {/* About (night) */}
         <section aria-labelledby="about-heading" className="sky-night text-moon" id="about">
           <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
-            <Stars count={14} seed={17} />
             <div className="md:sticky md:top-24 md:col-span-3 md:self-start">
               <h2 data-reveal className="section-label" id="about-heading">About</h2>
             </div>
@@ -1145,9 +1082,6 @@ export default function App() {
         {/* Contact (deep night) */}
         <section aria-labelledby="contact-heading" className="sky-deep text-moon" id="contact">
           <div className="relative z-[1] mx-auto max-w-[1200px] px-5 py-20 md:px-10 md:py-28">
-            <Stars count={12} seed={31}>
-              <span className="shooting-star" />
-            </Stars>
             <h2 data-reveal className="section-label" id="contact-heading">Contact</h2>
             <a
               data-reveal
@@ -1168,7 +1102,7 @@ export default function App() {
                   {profile.email}
                 </a>
                 <span className="block">{profile.location}</span>{" "}
-                <span className="block">Open to entry-level software development roles</span>
+                <span className="block">Open to new roles and projects</span>
               </div>
               <div className="flex flex-wrap gap-6">
                 <a className="-my-3 inline-block py-3 hover:text-moon" href={profile.github} rel="noreferrer" target="_blank">

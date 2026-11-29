@@ -27,10 +27,6 @@
     --sky-night: #121a30;
     --sky-deep: #0c1222;
 
-    --stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg fill='%23eaf1f5'%3E%3Ccircle cx='14' cy='22' r='1' opacity='.9'/%3E%3Ccircle cx='63' cy='140' r='.7' opacity='.6'/%3E%3Ccircle cx='101' cy='48' r='1.2' opacity='.8'/%3E%3Ccircle cx='152' cy='201' r='.8' opacity='.5'/%3E%3Ccircle cx='188' cy='92' r='1' opacity='.75'/%3E%3Ccircle cx='226' cy='170' r='.6' opacity='.55'/%3E%3Ccircle cx='37' cy='212' r='.9' opacity='.7'/%3E%3Ccircle cx='130' cy='110' r='.6' opacity='.45'/%3E%3Ccircle cx='214' cy='26' r='.8' opacity='.6'/%3E%3Ccircle cx='80' cy='88' r='.5' opacity='.4'/%3E%3C/g%3E%3C/svg%3E");
-    --stars-wide: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='370' height='370'%3E%3Cg fill='%23eaf1f5'%3E%3Ccircle cx='60' cy='300' r='1.3' opacity='.85'/%3E%3Ccircle cx='250' cy='120' r='1.1' opacity='.7'/%3E%3Ccircle cx='330' cy='260' r='.9' opacity='.6'/%3E%3Ccircle cx='170' cy='40' r='1' opacity='.5'/%3E%3C/g%3E%3C/svg%3E");
-    --stars-faint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='%23eaf1f5'%3E%3Ccircle cx='30' cy='190' r='.8' opacity='.35'/%3E%3Ccircle cx='120' cy='230' r='.7' opacity='.3'/%3E%3Ccircle cx='200' cy='150' r='.9' opacity='.4'/%3E%3Ccircle cx='240' cy='240' r='.6' opacity='.3'/%3E%3Ccircle cx='80' cy='120' r='.6' opacity='.2'/%3E%3C/g%3E%3C/svg%3E");
-
     font-family: var(--font-sans);
     font-optical-sizing: auto;
     color: var(--color-ink);
@@ -80,8 +76,13 @@
     border-radius: 50% 50% 1rem 1rem / 40% 40% 1rem 1rem;
   }
 
+  /* Sky: each section's gradient plus 1-3 static colour blobs from the sky tokens.
+     Every blob ends inside its own section (centre Y >= radius Y from the edge) so seams stay invisible. */
   .sky-dawn {
-    background: linear-gradient(var(--sky-dawn), var(--sky-sunrise));
+    background:
+      radial-gradient(min(44rem, 110vw) 22rem at 88% 24rem, color-mix(in srgb, var(--sky-gold) 24%, transparent), transparent),
+      radial-gradient(min(40rem, 100vw) 16rem at 0% calc(100% - 16rem), color-mix(in srgb, var(--sky-noon) 30%, transparent), transparent),
+      linear-gradient(var(--sky-dawn), var(--sky-sunrise));
   }
 
   /* Small overlap so fractional section edges never show an anti-aliased seam. */
@@ -96,75 +97,92 @@
   }
 
   .sky-morning {
-    background: linear-gradient(var(--sky-sunrise), var(--sky-morning));
+    background:
+      radial-gradient(min(46rem, 110vw) 20rem at 100% 22rem, rgb(255 255 255 / 0.4), transparent),
+      radial-gradient(min(40rem, 100vw) 18rem at 0% calc(100% - 20rem), color-mix(in srgb, var(--sky-noon) 28%, transparent), transparent),
+      linear-gradient(var(--sky-sunrise), var(--sky-morning));
   }
 
+  /* Noon end is the tightest ink/70 spot (~4.8:1): only white (lightening) blobs near it. */
   .sky-noon {
-    background: linear-gradient(var(--sky-morning), var(--sky-noon));
+    background:
+      radial-gradient(min(48rem, 110vw) 22rem at 0% 26rem, rgb(255 255 255 / 0.35), transparent),
+      radial-gradient(min(44rem, 110vw) 24rem at 100% 50%, color-mix(in srgb, var(--sky-gold) 16%, transparent), transparent),
+      radial-gradient(min(48rem, 110vw) 22rem at 100% calc(100% - 24rem), rgb(255 255 255 / 0.3), transparent),
+      linear-gradient(var(--sky-morning), var(--sky-noon));
   }
 
   .sky-afternoon {
-    background: linear-gradient(var(--sky-noon), var(--sky-afternoon));
+    background:
+      radial-gradient(min(44rem, 110vw) 16rem at 0% 18rem, rgb(255 255 255 / 0.3), transparent),
+      radial-gradient(min(52rem, 120vw) 18rem at 100% calc(100% - 20rem), color-mix(in srgb, var(--sky-gold) 30%, transparent), transparent),
+      linear-gradient(var(--sky-noon), var(--sky-afternoon));
   }
 
-  /* Sunset band: horizon sits at 70%, where the sun sets (see useSky). */
+  /* Sunset band (decorative, no text): horizon glow. */
   .sky-sunset {
     background:
-      linear-gradient(90deg, transparent 8%, rgb(255 236 214 / 0.4) 50%, transparent 92%) 0 70% / 100% 1px no-repeat,
-      linear-gradient(90deg, transparent 28%, rgb(255 236 214 / 0.22) 50%, transparent 72%) 0 77% / 100% 1px no-repeat,
+      radial-gradient(min(56rem, 120vw) 34% at 50% 62%, rgb(255 255 255 / 0.3), color-mix(in srgb, var(--sky-gold) 35%, transparent) 45%, transparent),
       linear-gradient(var(--sky-afternoon), var(--sky-gold) 40%, var(--sky-rose) 70%, var(--sky-dusk));
   }
 
+  /* Rose afterglow continues the band; faint noon tint low left. */
   .sky-dusk {
     background:
-      var(--stars-faint) 0 100% / 260px 260px repeat-x,
+      radial-gradient(min(40rem, 100vw) 14rem at 88% 16rem, color-mix(in srgb, var(--sky-rose) 18%, transparent), transparent),
+      radial-gradient(min(44rem, 110vw) 18rem at 0% calc(100% - 20rem), color-mix(in srgb, var(--sky-noon) 8%, transparent), transparent),
       linear-gradient(var(--sky-dusk), var(--sky-evening));
   }
 
   .sky-night {
     background:
-      var(--stars) 0 0 / 240px 240px,
-      var(--stars-wide) 90px 40px / 370px 370px,
+      radial-gradient(min(44rem, 110vw) 18rem at 100% 20rem, color-mix(in srgb, var(--sky-noon) 8%, transparent), transparent),
+      radial-gradient(min(48rem, 110vw) 20rem at 0% calc(100% - 22rem), color-mix(in srgb, var(--color-sea) 12%, transparent), transparent),
       linear-gradient(var(--sky-evening), var(--sky-night));
   }
 
   .sky-deep {
     background:
-      var(--stars) 120px 60px / 240px 240px,
-      var(--stars-wide) 0 0 / 370px 370px,
+      radial-gradient(min(44rem, 110vw) 16rem at 100% 18rem, color-mix(in srgb, var(--color-sea) 14%, transparent), transparent),
       linear-gradient(var(--sky-night), var(--sky-deep));
   }
 
-  /* Scroll-linked sun. Above section backgrounds (z-0), below content wrappers (z-1). */
-  .sun {
-    position: fixed;
+  /* Paper dot grid over the four day sections. One pseudo-element keeps the dots aligned across seams.
+     z-0: above the unpositioned section backgrounds, below content wrappers (z-[1]). 50% 0 puts a dot column on the page centre. */
+  .paper {
+    position: relative;
+  }
+
+  .paper::before {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    content: "";
+    pointer-events: none;
+    background: radial-gradient(circle, rgb(16 32 46 / 0.13) 1px, transparent 1.5px) 50% 0 / 24px 24px;
+    mask-image: linear-gradient(transparent, #000 8rem, #000 calc(100% - 14rem), transparent);
+  }
+
+  /* Cursor spotlight (usePaperSpotlight): sea-tinted dots on the same 24px grid, shown in a soft circle around the mouse.
+     Moves by transform only; z-0 like the grid, so it stays under the content wrappers. */
+  .paper-spot {
+    position: absolute;
     top: 0;
     left: 0;
     z-index: 0;
-    display: none;
-    width: 32vmin;
-    height: 32vmin;
+    width: 9rem;
+    height: 9rem;
     pointer-events: none;
-    background: radial-gradient(
-      circle closest-side,
-      #fff4dc 0 26%,
-      rgb(255 240 208 / 0.85) 29%,
-      rgb(255 226 170 / 0.45) 38%,
-      rgb(255 226 170 / 0) 100%
-    );
-    opacity: var(--sun-o, 0);
-    transform: translate3d(calc(var(--sun-x, 0px) - 50%), calc(var(--sun-y, 0px) - 50%), 0);
-    clip-path: inset(0 0 var(--sun-clip, 0px) 0);
-    will-change: transform, opacity;
+    opacity: 0;
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--color-sea) 90%, transparent) 1.75px, transparent 2.25px);
+    background-size: 24px 24px;
+    mask-image: radial-gradient(closest-side, #000, transparent);
+    transition: opacity 300ms ease;
+    will-change: transform;
   }
 
-  .grain {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    opacity: 0.06;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  .paper-spot.is-on {
+    opacity: 1;
   }
 
   /* Scrolled header: an overlay fades in (opacity only) for a denser fill and deeper shadow. */
@@ -280,46 +298,6 @@
     }
   }
 
-  /* Drifting clouds: blur is baked into the SVG, so only transform animates. Clouds and
-     twinkles are paused until usePlayInView marks their sky layer as on screen. */
-  .cloud {
-    position: absolute;
-    left: 0;
-    aspect-ratio: 12 / 5;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 100'%3E%3Cfilter id='b' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='9'/%3E%3C/filter%3E%3Cg fill='%23fff' filter='url(%23b)'%3E%3Cellipse cx='78' cy='62' rx='52' ry='20'/%3E%3Cellipse cx='122' cy='46' rx='42' ry='28'/%3E%3Cellipse cx='166' cy='60' rx='48' ry='19'/%3E%3C/g%3E%3C/svg%3E")
-      center / 100% 100% no-repeat;
-    animation: cloud-drift linear infinite paused;
-  }
-
-  .twinkle {
-    position: absolute;
-    background: var(--color-moon);
-    border-radius: 9999px;
-    opacity: 0.6;
-    animation: twinkle ease-in-out infinite alternate paused;
-  }
-
-  /* Shooting star: shown only when motion is allowed (see the motion block below). */
-  .shooting-star {
-    --shoot: -120px;
-    position: absolute;
-    top: 5%;
-    right: 6vw;
-    display: none;
-    width: 120px;
-    height: 1.5px;
-    background: linear-gradient(to left, transparent, var(--color-moon));
-    border-radius: 9999px;
-    opacity: 0;
-  }
-
-  @media (width >= 48rem) {
-    .shooting-star {
-      --shoot: -180px;
-      top: 8%;
-    }
-  }
-
   /* Interest icon loops: paused until usePlayInView marks the grid as on screen. */
   .icon-eq {
     transform-origin: bottom;
@@ -336,40 +314,6 @@
 
   .icon-blink {
     animation: icon-blink 2s ease-in-out infinite paused;
-  }
-}
-
-@keyframes cloud-drift {
-  from {
-    transform: translate3d(-100%, 0, 0);
-  }
-  to {
-    transform: translate3d(100vw, 0, 0);
-  }
-}
-
-@keyframes twinkle {
-  from {
-    opacity: 0.25;
-  }
-  to {
-    opacity: 0.9;
-  }
-}
-
-@keyframes shoot {
-  0% {
-    opacity: 0;
-    transform: rotate(-20deg) translateX(0);
-    animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
-  }
-  2% {
-    opacity: 1;
-  }
-  10%,
-  100% {
-    opacity: 0;
-    transform: rotate(-20deg) translateX(var(--shoot));
   }
 }
 
@@ -443,9 +387,11 @@
     transition-duration: 0.01ms !important;
   }
 
-  /* Clouds and stars hold still at their staggered frames; icon loops stay paused. */
-  .cloud,
-  .twinkle,
+  .paper-spot {
+    display: none;
+  }
+
+  /* Icon loops stay paused. */
   .icon-eq,
   .icon-lift,
   .icon-wobble,
@@ -454,18 +400,8 @@
   }
 }
 
-/* Sun shows only once useSky has initialised (html[data-sky]) and motion is allowed. */
 @media (prefers-reduced-motion: no-preference) {
-  html[data-sky] .sun {
-    display: block;
-  }
-
-  .shooting-star {
-    display: block;
-    animation: shoot 9s linear 2.5s infinite paused;
-  }
-
-  .is-playing :is(.cloud, .twinkle, .shooting-star, .icon-eq, .icon-lift, .icon-wobble, .icon-blink) {
+  .is-playing :is(.icon-eq, .icon-lift, .icon-wobble, .icon-blink) {
     animation-play-state: running;
   }
 
@@ -491,12 +427,12 @@
   }
 }
 
-/* Footer "Pause animations" toggle (WCAG 2.2.2): freeze the loops, hide the sun and shooting star. */
-html[data-still] :is(.cloud, .twinkle, .icon-eq, .icon-lift, .icon-wobble, .icon-blink) {
+/* Footer "Pause animations" toggle (WCAG 2.2.2): freeze the interest-icon loops and hide the cursor spotlight. */
+html[data-still] :is(.icon-eq, .icon-lift, .icon-wobble, .icon-blink) {
   animation-play-state: paused !important;
 }
 
-html[data-still] :is(.sun, .shooting-star) {
+html[data-still] .paper-spot {
   display: none;
 }
 
