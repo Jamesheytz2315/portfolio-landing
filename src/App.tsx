@@ -31,10 +31,34 @@ const skillUse = [
   { label: "This portfolio", items: ["React", "TypeScript", "Tailwind CSS", "HTML", "CSS", "Git", "GitHub", "Vercel"] },
 ];
 
-const ojtCertificate = {
+type Certificate = {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  title: string;
+  caption: string;
+  linkLabel: string;
+};
+
+const ojtCertificate: Certificate = {
   src: "/images/certificates/ojt-certificate.webp",
   alt: "Certificate of completion from ITECH-RAR Solutions, Inc. awarded to James Matthew C. Garcia for 300 hours of internship, March 5 to June 22, 2026",
+  width: 1600,
+  height: 1242,
+  title: "Certificate of completion",
   caption: "300 hours of internship, March 5 to June 22, 2026.",
+  linkLabel: "View certificate",
+};
+
+const diploma: Certificate = {
+  src: "/images/certificates/usc-diploma.webp",
+  alt: "University of San Carlos diploma granting James Matthew Creer Garcia the degree of Bachelor of Science in Computer Science, given at Cebu City on May 26, 2026",
+  width: 1400,
+  height: 1075,
+  title: "Diploma",
+  caption: "Bachelor of Science in Computer Science, University of San Carlos. Given at Cebu City, May 26, 2026.",
+  linkLabel: "View diploma",
 };
 
 const ojtGroups = [
@@ -555,20 +579,27 @@ function Lightbox({
   );
 }
 
-/* OJT certificate as a pinned paper thumbnail in the Experience label column. */
-function CertificateCard() {
+/* Certificate as a pinned paper thumbnail in a section's label column; opens full size in a Lightbox. */
+function CertificateCard({ cert, dark = false }: { cert: Certificate; dark?: boolean }) {
   return (
     <Lightbox
       buttonClassName="mt-6 flex min-h-11 w-full max-w-[20rem] items-center gap-4 md:mt-8 md:flex-col md:items-start md:gap-3"
-      caption={ojtCertificate.caption}
+      caption={cert.caption}
       dialogWidth="w-[min(60rem,calc(100vw-2rem))]"
-      image={{ src: ojtCertificate.src, alt: ojtCertificate.alt, width: 1600, height: 1242 }}
-      title="Certificate of completion"
+      image={{ src: cert.src, alt: cert.alt, width: cert.width, height: cert.height }}
+      title={cert.title}
     >
       <span className="block w-28 shrink-0 rotate-[-1.5deg] rounded-xl bg-white p-1.5 shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-ink/10 md:w-full">
-        <img alt="" className="block h-auto w-full rounded-lg" decoding="async" height={1242} loading="lazy" src={ojtCertificate.src} width={1600} />
+        <img alt="" className="block h-auto w-full rounded-lg" decoding="async" height={cert.height} loading="lazy" src={cert.src} width={cert.width} />
       </span>
-      <span className="text-sm font-medium underline decoration-ink/40 underline-offset-4 group-hover:decoration-ink">View certificate</span>
+      <span
+        className={
+          "text-sm font-medium underline underline-offset-4 " +
+          (dark ? "decoration-moon/40 group-hover:decoration-moon" : "decoration-ink/40 group-hover:decoration-ink")
+        }
+      >
+        {cert.linkLabel}
+      </span>
     </Lightbox>
   );
 }
@@ -880,7 +911,7 @@ export default function App() {
                 <span className="text-ink/70">Mar 5 to Jun 22, 2026</span>{" "}
                 <span className="text-ink/70">300 hours</span>
               </p>
-              <CertificateCard />
+              <CertificateCard cert={ojtCertificate} />
             </div>
             <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
               <h3 data-reveal className="text-balance text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.03em]">
@@ -1038,6 +1069,7 @@ export default function App() {
                 <span className="font-medium">University of San Carlos</span>{" "}
                 <span className="text-moon/72">2023 to 2026</span>
               </p>
+              <CertificateCard cert={diploma} dark />
             </div>
             <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
               <h3 data-reveal className="text-balance text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.03em]">
