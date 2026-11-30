@@ -147,7 +147,7 @@
       linear-gradient(var(--sky-night), var(--sky-deep));
   }
 
-  /* Paper dot grid over the four day sections. One pseudo-element keeps the dots aligned across seams.
+  /* Paper dot grid over the four day sections (and, via .paper-night, the three night sections). One pseudo-element keeps the dots aligned across seams.
      z-0: above the unpositioned section backgrounds, below content wrappers (z-[1]). 50% 0 puts a dot column on the page centre. */
   .paper {
     position: relative;
@@ -161,6 +161,12 @@
     pointer-events: none;
     background: radial-gradient(circle, rgb(16 32 46 / 0.13) 1px, transparent 1.5px) 50% 0 / 24px 24px;
     mask-image: linear-gradient(transparent, #000 8rem, #000 calc(100% - 14rem), transparent);
+  }
+
+  /* Night grid over Education, About and Contact: moon-coloured dots, fading in below the sunset band and out at the page end. */
+  .paper-night::before {
+    background-image: radial-gradient(circle, rgb(234 241 245 / 0.1) 1px, transparent 1.5px);
+    mask-image: linear-gradient(transparent, #000 10rem, #000 calc(100% - 10rem), transparent);
   }
 
   /* Cursor spotlight (usePaperSpotlight): sea-tinted dots on the same 24px grid, shown in a soft circle around the mouse.

@@ -152,10 +152,17 @@ const certifications = [
   { title: "PhilNITS: Half passer", year: "2025" },
 ];
 
+const aboutFacts = [
+  ["Based in", profile.location],
+  ["Open to", "New roles and projects"],
+  ["Languages", "English, Filipino"],
+  ["Focus", "Full-stack web development"],
+];
+
 const interests = [
   {
     title: "Music",
-    description: "There is almost always a soundtrack playing while I work, rest, or explore new ideas.",
+    description: "Usually something playing while I work.",
     visual: (
       <div className="flex h-12 items-end gap-2">
         {[32, 62, 45, 84, 55, 72, 38].map((height, index) => (
@@ -174,7 +181,7 @@ const interests = [
   },
   {
     title: "Fitness",
-    description: "Training keeps me disciplined, focused, and always working toward a better version of myself.",
+    description: "Training keeps me disciplined and focused.",
     visual: (
       <div className="icon-lift flex items-center">
         <span className="h-8 w-2.5 bg-current" />
@@ -185,7 +192,7 @@ const interests = [
   },
   {
     title: "Flag football",
-    description: "I enjoy the speed, teamwork, and quick decision-making that come with every game.",
+    description: "I like the speed, teamwork and quick decisions.",
     visual: (
       <div className="icon-wobble relative flex size-12 rotate-[-28deg] items-center justify-center rounded-[50%] border-2 border-current">
         <span className="h-7 w-px bg-current" />
@@ -195,7 +202,7 @@ const interests = [
   },
   {
     title: "Games",
-    description: "Games are where I unwind, solve problems, and appreciate the details behind great experiences.",
+    description: "Where I unwind and solve problems.",
     visual: (
       <div className="relative h-10 w-[4.5rem] rounded-[1.25rem] border-2 border-current">
         <span className="absolute left-3 top-1/2 h-[3px] w-[18px] -translate-y-1/2 bg-current" />
@@ -274,52 +281,53 @@ function usePlayInView() {
 }
 
 /*
- * Cursor spotlight on the paper dot grid: a small layer of accent dots follows the mouse (transform only),
+ * Cursor spotlight on each paper dot grid (day and night): a small layer of accent dots follows the mouse (transform only),
  * with its background offset so its dots land exactly on the grid. Mouse and trackpad only; off under
  * reduced motion, and hidden by CSS under html[data-still].
  */
 function usePaperSpotlight() {
   useEffect(() => {
-    const paper = document.querySelector<HTMLElement>(".paper");
-    const spot = document.querySelector<HTMLElement>("[data-spot]");
     if (
-      !paper ||
-      !spot ||
       !window.matchMedia("(hover: hover) and (pointer: fine)").matches ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
       return;
     }
     const tile = 24; // must match the .paper::before background-size
-    let frame = 0;
-    let x = 0;
-    let y = 0;
-    const draw = () => {
-      frame = 0;
-      const half = spot.offsetWidth / 2;
-      const left = x - half;
-      const top = y - half;
-      const gridX = (paper.clientWidth - tile) / 2; // the grid is positioned at 50% 0
-      spot.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-      spot.style.backgroundPosition = `${gridX - left}px ${-top}px`;
-    };
-    const move = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      const rect = paper.getBoundingClientRect();
-      x = e.clientX - rect.left;
-      y = e.clientY - rect.top;
-      spot.classList.add("is-on");
-      if (!frame) frame = requestAnimationFrame(draw);
-    };
-    const leave = () => spot.classList.remove("is-on");
-    paper.addEventListener("pointermove", move, { passive: true });
-    paper.addEventListener("pointerleave", leave);
-    return () => {
-      cancelAnimationFrame(frame);
-      paper.removeEventListener("pointermove", move);
-      paper.removeEventListener("pointerleave", leave);
-      spot.classList.remove("is-on");
-    };
+    const cleanups = [...document.querySelectorAll<HTMLElement>(".paper")].map((paper) => {
+      const spot = paper.querySelector<HTMLElement>(":scope > [data-spot]");
+      if (!spot) return () => {};
+      let frame = 0;
+      let x = 0;
+      let y = 0;
+      const draw = () => {
+        frame = 0;
+        const half = spot.offsetWidth / 2;
+        const left = x - half;
+        const top = y - half;
+        const gridX = (paper.clientWidth - tile) / 2; // the grid is positioned at 50% 0
+        spot.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+        spot.style.backgroundPosition = `${gridX - left}px ${-top}px`;
+      };
+      const move = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse") return;
+        const rect = paper.getBoundingClientRect();
+        x = e.clientX - rect.left;
+        y = e.clientY - rect.top;
+        spot.classList.add("is-on");
+        if (!frame) frame = requestAnimationFrame(draw);
+      };
+      const leave = () => spot.classList.remove("is-on");
+      paper.addEventListener("pointermove", move, { passive: true });
+      paper.addEventListener("pointerleave", leave);
+      return () => {
+        cancelAnimationFrame(frame);
+        paper.removeEventListener("pointermove", move);
+        paper.removeEventListener("pointerleave", leave);
+        spot.classList.remove("is-on");
+      };
+    });
+    return () => cleanups.forEach((cleanup) => cleanup());
   }, []);
 }
 
@@ -420,17 +428,11 @@ function ArrowIcon() {
   );
 }
 
-function Tags({ items, strong = false }: { items: string[]; strong?: boolean }) {
+function Tags({ items }: { items: string[] }) {
   return (
     <ul className="flex flex-wrap gap-2">
       {items.map((item) => (
-        <li
-          className={
-            "tag rounded-full px-4 py-2 text-sm " +
-            (strong ? "bg-ink text-moon" : "bg-white/50 ring-1 ring-inset ring-ink/15")
-          }
-          key={item}
-        >
+        <li className="tag rounded-full bg-white/50 px-4 py-2 text-sm ring-1 ring-inset ring-ink/15" key={item}>
           {item}
         </li>
       ))}
@@ -535,7 +537,7 @@ function Lightbox({
       </button>
       <dialog
         aria-labelledby={titleId}
-        className={"lightbox m-auto max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-white/85 p-0 text-ink shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-white/60 backdrop-blur-md backdrop:bg-ink/60 backdrop:backdrop-blur-sm " + dialogWidth}
+        className={"lightbox m-auto outline-none max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-white/85 p-0 text-ink shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)] ring-1 ring-white/60 backdrop-blur-md backdrop:bg-ink/60 backdrop:backdrop-blur-sm " + dialogWidth}
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}
@@ -987,160 +989,171 @@ export default function App() {
 
         <div aria-hidden="true" className="sky-sunset h-[28vh] min-h-[180px] md:h-[24vh]" />
 
-        {/* Education (dusk) */}
-        <section aria-labelledby="education-heading" className="sky-dusk text-moon" id="education">
-          <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
-            <div className="-mb-5 md:sticky md:top-24 md:col-span-3 md:mb-0 md:self-start">
-              <h2 data-reveal className="section-label" id="education-heading">Education</h2>
-              <div data-reveal className="mt-8 flex items-center gap-3 md:mt-4 md:flex-col md:items-start">
-                <img
-                  alt=""
-                  className="size-14 shrink-0 rounded-full bg-white p-1.5 ring-1 ring-white/12"
-                  decoding="async"
-                  height={154}
-                  loading="lazy"
-                  src="/images/usc-logo.webp"
-                  width={160}
-                />
-                <p className="flex flex-col">
-                  <span className="font-medium">University of San Carlos</span>
-                  <span className="text-moon/72">2023 to 2026</span>
-                </p>
+        <div className="paper paper-night">
+          <div aria-hidden="true" className="paper-spot" data-spot />
+
+          {/* Education (dusk) */}
+          <section aria-labelledby="education-heading" className="sky-dusk text-moon" id="education">
+            <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
+              <div className="-mb-5 md:sticky md:top-24 md:col-span-3 md:mb-0 md:self-start">
+                <h2 data-reveal className="section-label" id="education-heading">Education</h2>
+                <div data-reveal className="mt-8 flex items-center gap-3 md:mt-4 md:flex-col md:items-start">
+                  <img
+                    alt=""
+                    className="size-14 shrink-0 rounded-full bg-white p-1.5 ring-1 ring-white/12"
+                    decoding="async"
+                    height={154}
+                    loading="lazy"
+                    src="/images/usc-logo.webp"
+                    width={160}
+                  />
+                  <p className="flex flex-col">
+                    <span className="font-medium">University of San Carlos</span>
+                    <span className="text-moon/72">2023 to 2026</span>
+                  </p>
+                </div>
+                <CertificateCard cert={diploma} dark />
               </div>
-              <CertificateCard cert={diploma} dark />
-            </div>
-            <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
-              <h3 data-reveal className="text-balance text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.03em]">
-                Bachelor of Science in Computer Science
-              </h3>
-              <dl className="mt-10 divide-y divide-white/10 rounded-3xl bg-white/6 p-6 ring-1 ring-white/12 md:p-8">
-                <div className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-6">
-                  <dt className="text-sm text-moon/72">GWA</dt>
-                  <dd className="text-lg">1.54</dd>
-                </div>
-                <div className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-6">
-                  <dt className="text-sm text-moon/72">Honors</dt>
-                  <dd className="text-lg">Dean&apos;s Lister</dd>
-                </div>
-                <div className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-6">
-                  <dt className="text-sm text-moon/72">Senior high school</dt>
-                  <dd className="text-lg">
-                    STEM, University of San Carlos{" "}
-                    <span className="ml-2 text-moon/72">2021 to 2023</span>
-                  </dd>
-                </div>
-                {certifications.map((cert) => (
-                  <div
-                    className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-6"
-                    key={cert.title}
-                  >
-                    <dt className="text-sm text-moon/72">Certification</dt>
+              <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
+                <h3 data-reveal className="text-balance text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.03em]">
+                  Bachelor of Science in Computer Science
+                </h3>
+                <dl className="mt-10 divide-y divide-white/10 rounded-3xl bg-white/6 p-6 ring-1 ring-white/12 md:p-8">
+                  <div className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-6">
+                    <dt className="text-sm text-moon/72">GWA</dt>
+                    <dd className="text-lg">1.54</dd>
+                  </div>
+                  <div className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-6">
+                    <dt className="text-sm text-moon/72">Honors</dt>
+                    <dd className="text-lg">Dean&apos;s Lister</dd>
+                  </div>
+                  <div className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-6">
+                    <dt className="text-sm text-moon/72">Senior high school</dt>
                     <dd className="text-lg">
-                      {cert.title}{" "}
-                      <span className="ml-2 text-moon/72">{cert.year}</span>
+                      STEM, University of San Carlos{" "}
+                      <span className="ml-2 text-moon/72">2021 to 2023</span>
                     </dd>
                   </div>
-                ))}
-              </dl>
-            </div>
-          </div>
-        </section>
-
-        {/* About (night) */}
-        <section aria-labelledby="about-heading" className="sky-night text-moon" id="about">
-          <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
-            <div className="md:sticky md:top-24 md:col-span-3 md:self-start">
-              <h2 data-reveal className="section-label" id="about-heading">About</h2>
-            </div>
-            <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
-              <p data-reveal className="text-balance text-[clamp(1.625rem,3vw,2.5rem)] font-medium leading-[1.2] tracking-[-0.02em]">
-                I&apos;m eager to learn from real-world experience, contribute to
-                team projects, and grow into a reliable and capable developer.
-              </p>
-              <div className="mt-10">
-                <p className="text-sm text-moon/72">Languages</p>
-                <p className="mt-1 text-lg">English, Filipino</p>
-              </div>
-              <div className="mt-16">
-                <h3 className="text-[clamp(1.5rem,2.4vw,2rem)] font-semibold tracking-[-0.02em]">Beyond the screen</h3>
-                <div data-play data-reveal className="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2">
-                  {interests.map((interest) => (
-                    <article key={interest.title}>
-                      <div aria-hidden="true" className="flex h-12 items-center text-moon/60">
-                        {interest.visual}
-                      </div>
-                      <h4 className="mt-4 text-xl font-semibold">{interest.title}</h4>
-                      <p className="mt-2 text-[0.9375rem] leading-relaxed text-moon/72">{interest.description}</p>
-                    </article>
+                  {certifications.map((cert) => (
+                    <div
+                      className="grid gap-1 py-4 first:pt-0 last:pb-0 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-6"
+                      key={cert.title}
+                    >
+                      <dt className="text-sm text-moon/72">Certification</dt>
+                      <dd className="text-lg">
+                        {cert.title}{" "}
+                        <span className="ml-2 text-moon/72">{cert.year}</span>
+                      </dd>
+                    </div>
                   ))}
+                </dl>
+              </div>
+            </div>
+          </section>
+
+          {/* About (night) */}
+          <section aria-labelledby="about-heading" className="sky-night text-moon" id="about">
+            <div className="relative z-[1] mx-auto grid max-w-[1200px] gap-8 px-5 py-20 md:grid-cols-12 md:px-10 md:py-28">
+              <div className="md:sticky md:top-24 md:col-span-3 md:self-start">
+                <h2 data-reveal className="section-label" id="about-heading">About</h2>
+              </div>
+              <div className="md:col-span-9 md:col-start-4 lg:col-span-8 lg:col-start-5">
+                <p data-reveal className="text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-snug tracking-[-0.02em] text-moon">
+                  I&apos;m a Computer Science graduate from the University of San Carlos.
+                  I build web applications end to end: Laravel and Vue.js during my
+                  300-hour internship, and Next.js with PostgreSQL on two live
+                  court-booking sites. My focus is full-stack web development. I use
+                  AI coding tools in my daily workflow.
+                </p>
+                <dl className="mt-10 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+                  {aboutFacts.map(([term, value]) => (
+                    <div key={term}>
+                      <dt className="text-sm text-moon/72">{term}</dt>
+                      <dd className="mt-1 text-lg text-moon">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="mt-16">
+                  <h3 className="text-2xl font-semibold tracking-[-0.02em]">Beyond the screen</h3>
+                  <div data-play data-reveal className="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2">
+                    {interests.map((interest) => (
+                      <article key={interest.title}>
+                        <div aria-hidden="true" className="flex h-12 items-center text-moon/60">
+                          {interest.visual}
+                        </div>
+                        <h4 className="mt-4 text-lg font-semibold">{interest.title}</h4>
+                        <p className="mt-2 text-[0.9375rem] leading-relaxed text-moon/72">{interest.description}</p>
+                      </article>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Contact (deep night) */}
-        <section aria-labelledby="contact-heading" className="sky-deep text-moon" id="contact">
-          <div className="relative z-[1] mx-auto max-w-[1200px] px-5 py-20 md:px-10 md:py-28">
-            <h2 data-reveal className="section-label" id="contact-heading">Contact</h2>
-            <a
-              data-reveal
-              className="group mt-8 flex items-end gap-6 md:gap-12"
-              href={`mailto:${profile.email}`}
-            >
-              <span className="text-[clamp(3rem,11vw,9rem)] font-semibold leading-[0.9] tracking-[-0.04em]">
-                Say hello.
-                <span className="sr-only"> Email {profile.shortName}</span>
-              </span>
-              <span className="mb-2 flex size-14 shrink-0 items-center justify-center rounded-full border border-moon/60 transition-colors duration-200 group-hover:bg-moon group-hover:text-ink md:mb-4 md:size-20">
-                <ArrowIcon />
-              </span>
-            </a>
-            <footer className="mt-16 flex flex-col gap-6 text-sm text-moon/72 sm:flex-row sm:items-end sm:justify-between md:mt-24">
-              <div>
-                <a className="-my-3 block py-3 font-medium text-moon underline-offset-4 hover:underline" href={`mailto:${profile.email}`}>
-                  {profile.email}
-                </a>
-                <span className="block">{profile.location}</span>{" "}
-                <span className="block">Open to new roles and projects</span>
-              </div>
-              <div className="flex flex-wrap gap-6">
-                <a className="-my-3 inline-block py-3 hover:text-moon" href={profile.github} rel="noreferrer" target="_blank">
-                  GitHub
-                  <span className="sr-only"> (opens in new tab)</span>
-                </a>
-                {profile.linkedin && (
-                  <a className="-my-3 inline-block py-3 hover:text-moon" href={profile.linkedin} rel="noreferrer" target="_blank">
-                    LinkedIn
+          {/* Contact (deep night) */}
+          <section aria-labelledby="contact-heading" className="sky-deep text-moon" id="contact">
+            <div className="relative z-[1] mx-auto max-w-[1200px] px-5 py-20 md:px-10 md:py-28">
+              <h2 data-reveal className="section-label" id="contact-heading">Contact</h2>
+              <a
+                data-reveal
+                className="group mt-8 flex items-end gap-6 md:gap-12"
+                href={`mailto:${profile.email}`}
+              >
+                <span className="text-[clamp(3rem,11vw,9rem)] font-semibold leading-[0.9] tracking-[-0.04em]">
+                  Say hello.
+                  <span className="sr-only"> Email {profile.shortName}</span>
+                </span>
+                <span className="mb-2 flex size-14 shrink-0 items-center justify-center rounded-full border border-moon/60 transition-colors duration-200 group-hover:bg-moon group-hover:text-ink md:mb-4 md:size-20">
+                  <ArrowIcon />
+                </span>
+              </a>
+              <footer className="mt-16 flex flex-col gap-6 text-sm text-moon/72 sm:flex-row sm:items-end sm:justify-between md:mt-24">
+                <div>
+                  <a className="-my-3 block py-3 font-medium text-moon underline-offset-4 hover:underline" href={`mailto:${profile.email}`}>
+                    {profile.email}
+                  </a>
+                  <span className="block">{profile.location}</span>{" "}
+                  <span className="block">Open to new roles and projects</span>
+                </div>
+                <div className="flex flex-wrap gap-6">
+                  <a className="-my-3 inline-block py-3 hover:text-moon" href={profile.github} rel="noreferrer" target="_blank">
+                    GitHub
                     <span className="sr-only"> (opens in new tab)</span>
                   </a>
-                )}
-                {profile.resume && (
-                  <a className="-my-3 inline-block py-3 hover:text-moon" download href={profile.resume}>
-                    Resume (PDF)
+                  {profile.linkedin && (
+                    <a className="-my-3 inline-block py-3 hover:text-moon" href={profile.linkedin} rel="noreferrer" target="_blank">
+                      LinkedIn
+                      <span className="sr-only"> (opens in new tab)</span>
+                    </a>
+                  )}
+                  {profile.resume && (
+                    <a className="-my-3 inline-block py-3 hover:text-moon" download href={profile.resume}>
+                      Resume (PDF)
+                    </a>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-6">
+                  <button
+                    aria-pressed={still}
+                    className="-my-3 inline-flex cursor-pointer items-center gap-2 py-3 hover:text-moon aria-pressed:text-moon motion-reduce:hidden"
+                    onClick={() => setStill((s) => !s)}
+                    type="button"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={"size-2 rounded-full border border-current" + (still ? " bg-current" : "")}
+                    />
+                    Pause animations
+                  </button>
+                  <a className="-my-3 inline-block py-3 hover:text-moon" href="#top">
+                    Back to top <span aria-hidden="true">↑</span>
                   </a>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-6">
-                <button
-                  aria-pressed={still}
-                  className="-my-3 inline-flex cursor-pointer items-center gap-2 py-3 hover:text-moon aria-pressed:text-moon motion-reduce:hidden"
-                  onClick={() => setStill((s) => !s)}
-                  type="button"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={"size-2 rounded-full border border-current" + (still ? " bg-current" : "")}
-                  />
-                  Pause animations
-                </button>
-                <a className="-my-3 inline-block py-3 hover:text-moon" href="#top">
-                  Back to top <span aria-hidden="true">↑</span>
-                </a>
-              </div>
-            </footer>
-          </div>
-        </section>
+                </div>
+              </footer>
+            </div>
+          </section>
+        </div>
       </main>
     </div>
   );
