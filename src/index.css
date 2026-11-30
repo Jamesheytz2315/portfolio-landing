@@ -350,7 +350,22 @@
     }
   }
 
-  /* Interest icon loops: paused until usePlayInView marks the grid as on screen. */
+  /* Interest icon loops (inline SVG): paused until usePlayInView marks the grid as on screen.
+     fill-box makes each SVG part transform around its own box, not the SVG canvas. */
+  :is(.icon-eq, .icon-lift, .icon-wobble, .icon-pad, .icon-note) {
+    transform-box: fill-box;
+  }
+
+  .icon-wobble,
+  .icon-pad {
+    transform-origin: center;
+  }
+
+  /* Music note: hidden until the music icon reacts. */
+  .icon-note {
+    opacity: 0;
+  }
+
   .icon-eq {
     transform-origin: bottom;
     animation: icon-eq ease-in-out infinite paused;
@@ -477,6 +492,99 @@
 
   .hero-glow {
     animation: hero-glow 1000ms ease-out backwards;
+  }
+}
+
+/* Interest reactions (the Interest component sets data-active for ~0.9s on hover or press). Unlayered so they
+   beat the base loops and the Tailwind delay utility. Off under reduced motion and Pause animations. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-still]) .interest[data-active] {
+    .icon-eq {
+      animation-duration: 0.26s !important;
+      animation-play-state: running;
+    }
+
+    .icon-note {
+      animation: icon-note 900ms ease-out;
+    }
+
+    .icon-lift {
+      animation: icon-heave 700ms cubic-bezier(0.3, 0.7, 0.4, 1);
+    }
+
+    .icon-wobble {
+      animation: icon-throw 850ms cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+
+    .icon-pad {
+      animation: icon-shake 420ms ease-in-out;
+    }
+
+    .icon-blink {
+      animation: icon-blink 0.18s ease-in-out 4;
+    }
+  }
+}
+
+@keyframes icon-note {
+  0% {
+    opacity: 0;
+    transform: translate(-3px, 6px) rotate(-12deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3px, -10px) rotate(10deg);
+  }
+}
+
+@keyframes icon-heave {
+  0% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-9px);
+  }
+  52% {
+    transform: translateY(1.5px);
+  }
+  68% {
+    transform: translateY(-2px);
+  }
+  84% {
+    transform: translateY(0.5px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes icon-throw {
+  0% {
+    transform: translate(0, 0) rotate(0);
+  }
+  45% {
+    transform: translate(7px, -7px) rotate(220deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(360deg);
+  }
+}
+
+@keyframes icon-shake {
+  20% {
+    transform: rotate(-5deg);
+  }
+  40% {
+    transform: rotate(4deg);
+  }
+  60% {
+    transform: rotate(-3deg);
+  }
+  80% {
+    transform: rotate(2deg);
   }
 }
 

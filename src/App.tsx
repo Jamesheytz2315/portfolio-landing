@@ -159,57 +159,99 @@ const aboutFacts = [
   ["Focus", "Full-stack web development"],
 ];
 
-const interests = [
+/* Shared props for the line-art interest icons: 64x48, drawn in currentColor. */
+const iconProps = {
+  width: 64,
+  height: 48,
+  viewBox: "0 0 64 48",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
+
+type InterestSound = "music" | "fitness" | "football" | "games";
+
+const interests: { title: string; description: string; sound: InterestSound; visual: ReactNode }[] = [
   {
     title: "Music",
+    sound: "music",
     description: "Usually something playing while I work.",
     visual: (
-      <div className="flex h-12 items-end gap-2">
-        {[32, 62, 45, 84, 55, 72, 38].map((height, index) => (
-          <span
-            className="icon-eq w-2 rounded-full bg-current"
-            key={index}
-            style={{
-              height: `${height}%`,
-              animationDuration: `${[1.1, 0.9, 1.3, 1, 1.4, 0.95, 1.2][index]}s`,
-              animationDelay: `${index * 0.12}s`,
-            }}
+      <svg {...iconProps}>
+        <path d="M13 31v-6a19 19 0 0 1 38 0v6" />
+        <rect height="14" rx="3.5" width="8" x="9" y="29" />
+        <rect height="14" rx="3.5" width="8" x="47" y="29" />
+        {[
+          [25, 34, 1.1],
+          [29.5, 27, 0.9],
+          [34.5, 31, 1.3],
+          [39, 36, 1],
+        ].map(([x, top, duration], index) => (
+          <line
+            className="icon-eq"
+            key={x}
+            strokeWidth={2.5}
+            style={{ animationDuration: `${duration}s`, animationDelay: `${index * 0.15}s` }}
+            x1={x}
+            x2={x}
+            y1="42"
+            y2={top}
           />
         ))}
-      </div>
+        <g className="icon-note">
+          <path d="M58 3.5v9.5M58 3.5c2.5.5 4 2 4.5 4.5" strokeWidth={1.5} />
+          <ellipse cx="55.8" cy="13.2" fill="currentColor" rx="2.4" ry="1.9" stroke="none" />
+        </g>
+      </svg>
     ),
   },
   {
     title: "Fitness",
+    sound: "fitness",
     description: "Training keeps me disciplined and focused.",
     visual: (
-      <div className="icon-lift flex items-center">
-        <span className="h-8 w-2.5 bg-current" />
-        <span className="h-px w-14 bg-current" />
-        <span className="h-8 w-2.5 bg-current" />
-      </div>
+      <svg {...iconProps}>
+        <g className="icon-lift">
+          <path d="M18 24h28" />
+          <rect height="22" rx="2" width="6" x="12" y="13" />
+          <rect height="22" rx="2" width="6" x="46" y="13" />
+          <rect height="13" rx="2" width="5" x="7" y="17.5" />
+          <rect height="13" rx="2" width="5" x="52" y="17.5" />
+        </g>
+      </svg>
     ),
   },
   {
     title: "Flag football",
+    sound: "football",
     description: "I like the speed, teamwork and quick decisions.",
     visual: (
-      <div className="icon-wobble relative flex size-12 rotate-[-28deg] items-center justify-center rounded-[50%] border-2 border-current">
-        <span className="h-7 w-px bg-current" />
-        <span className="absolute h-px w-6 bg-current" />
-      </div>
+      <svg {...iconProps}>
+        <g className="icon-wobble">
+          <g transform="rotate(-28 32 24)">
+            <path d="M8 24c9-15.5 39-15.5 48 0-9 15.5-39 15.5-48 0Z" />
+            <path d="M16.5 17.5c-2 4-2 9 0 13M47.5 17.5c2 4 2 9 0 13" />
+            <path d="M24 24h16M27 21v6M32 21v6M37 21v6" strokeWidth={1.5} />
+          </g>
+        </g>
+      </svg>
     ),
   },
   {
     title: "Games",
+    sound: "games",
     description: "Where I unwind and solve problems.",
     visual: (
-      <div className="relative h-10 w-[4.5rem] rounded-[1.25rem] border-2 border-current">
-        <span className="absolute left-3 top-1/2 h-[3px] w-[18px] -translate-y-1/2 bg-current" />
-        <span className="absolute left-[19.5px] top-1/2 h-[18px] w-[3px] -translate-y-1/2 bg-current" />
-        <span className="icon-blink absolute right-[15px] top-2.5 size-2 rounded-full border border-current" />
-        <span className="icon-blink absolute right-[25px] top-[21px] size-2 rounded-full border border-current [animation-delay:1s]" />
-      </div>
+      <svg {...iconProps}>
+        <g className="icon-pad">
+          <path d="M20 12h24a12 12 0 0 1 11.6 9l3.2 12.4a6 6 0 0 1-10.4 5.2L43 32H21l-5.4 6.6a6 6 0 0 1-10.4-5.2L8.4 21A12 12 0 0 1 20 12Z" />
+          <path d="M16 22h8M20 18v8" />
+          <circle className="icon-blink" cx="42" cy="19.5" r="2.2" />
+          <circle className="icon-blink [animation-delay:1s]" cx="47.5" cy="25" r="2.2" />
+        </g>
+      </svg>
     ),
   },
 ];
@@ -254,6 +296,170 @@ function useScrollReveal() {
       });
     };
   }, []);
+}
+
+/*
+ * Interest sound effects, synthesised with the Web Audio API (no audio files). Each one is under a second.
+ * `at` is the AudioContext time to start; every node stops itself.
+ */
+type ToneOptions = {
+  type: OscillatorType;
+  freq: number;
+  to?: number;
+  at: number;
+  length: number;
+  peak: number;
+  attack?: number;
+};
+
+function tone(ctx: AudioContext, out: AudioNode, { type, freq, to, at, length, peak, attack = 0.005 }: ToneOptions) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, at);
+  if (to) osc.frequency.exponentialRampToValueAtTime(to, at + length);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(peak, at + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  osc.connect(gain).connect(out);
+  osc.start(at);
+  osc.stop(at + length + 0.05);
+  return osc;
+}
+
+const interestSounds: Record<InterestSound, (ctx: AudioContext, out: AudioNode, at: number) => void> = {
+  // A bright major-seven arpeggio, plucked upward.
+  music: (ctx, out, at) => {
+    [523.25, 659.25, 783.99, 987.77, 1318.51].forEach((freq, i) => {
+      tone(ctx, out, { type: "triangle", freq, at: at + i * 0.06, length: 0.7, peak: 0.08 });
+    });
+  },
+  // The dumbbell comes back down: a low thud plus inharmonic metal partials, timed to the drop in the animation.
+  fitness: (ctx, out, at) => {
+    const drop = at + 0.36;
+    tone(ctx, out, { type: "sine", freq: 150, to: 50, at: drop, length: 0.2, peak: 0.3 });
+    [
+      [523, 0.08, 0.55],
+      [1307, 0.055, 0.4],
+      [2087, 0.035, 0.3],
+      [3011, 0.02, 0.2],
+    ].forEach(([freq, peak, length]) => tone(ctx, out, { type: "sine", freq, at: drop, length, peak }));
+  },
+  // Referee whistle: two pea-whistle blasts (a high tone with a fast trill).
+  football: (ctx, out, at) => {
+    [
+      [0, 0.16],
+      [0.22, 0.32],
+    ].forEach(([offset, length]) => {
+      const start = at + offset;
+      const osc = tone(ctx, out, { type: "sine", freq: 2750, at: start, length, peak: 0.05, attack: 0.02 });
+      const trill = ctx.createOscillator();
+      const depth = ctx.createGain();
+      trill.frequency.value = 32;
+      depth.gain.value = 150;
+      trill.connect(depth).connect(osc.frequency);
+      trill.start(start);
+      trill.stop(start + length + 0.05);
+    });
+  },
+  // Retro coin pickup: two square-wave notes.
+  games: (ctx, out, at) => {
+    tone(ctx, out, { type: "square", freq: 987.77, at, length: 0.08, peak: 0.04, attack: 0.002 });
+    tone(ctx, out, { type: "square", freq: 1318.51, at: at + 0.08, length: 0.42, peak: 0.04, attack: 0.002 });
+  },
+};
+
+/*
+ * Plays interest sounds. Browsers only allow audio after the visitor has interacted with the page, so hover
+ * sounds stay silent until the first click, tap or key press; a click on an icon always counts. The on/off
+ * choice is remembered in localStorage.
+ */
+function useInterestAudio() {
+  const ctxRef = useRef<AudioContext | null>(null);
+  const outRef = useRef<GainNode | null>(null);
+  const unlocked = useRef(false);
+  const [soundOn, setSoundOn] = useState(() => {
+    try {
+      return localStorage.getItem("interest-sound") !== "off";
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    const unlock = () => {
+      unlocked.current = true;
+    };
+    window.addEventListener("pointerdown", unlock, { capture: true, once: true });
+    window.addEventListener("keydown", unlock, { capture: true, once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock, { capture: true });
+      window.removeEventListener("keydown", unlock, { capture: true });
+      void ctxRef.current?.close();
+      ctxRef.current = null;
+    };
+  }, []);
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    try {
+      localStorage.setItem("interest-sound", next ? "on" : "off");
+    } catch {
+      // Storage blocked: the choice lasts for this visit only.
+    }
+  };
+  const play = (sound: InterestSound, fromGesture: boolean) => {
+    if (!soundOn || (!fromGesture && !unlocked.current) || !("AudioContext" in window)) return;
+    if (!ctxRef.current) {
+      ctxRef.current = new AudioContext();
+      outRef.current = ctxRef.current.createGain();
+      outRef.current.gain.value = 0.8;
+      outRef.current.connect(ctxRef.current.destination);
+    }
+    const ctx = ctxRef.current;
+    const out = outRef.current;
+    if (!out) return;
+    if (ctx.state === "suspended") void ctx.resume();
+    interestSounds[sound](ctx, out, ctx.currentTime + 0.02);
+  };
+  return { soundOn, toggleSound, play };
+}
+
+/* One "Beyond the screen" item. Hovering (mouse) or pressing the icon plays its sound and a one-shot reaction. */
+function Interest({
+  interest,
+  onPlay,
+}: {
+  interest: (typeof interests)[number];
+  onPlay: (sound: InterestSound, fromGesture: boolean) => void;
+}) {
+  const [active, setActive] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const fire = (fromGesture: boolean) => {
+    if (active) return;
+    onPlay(interest.sound, fromGesture);
+    setActive(true);
+    timer.current = window.setTimeout(() => setActive(false), 900);
+  };
+  return (
+    <article className="interest" data-active={active || undefined}>
+      <button
+        aria-label={`Play the ${interest.title.toLowerCase()} sound`}
+        className="flex h-12 items-center rounded-sm text-moon/60 transition-colors duration-200 hover:text-moon focus-visible:text-moon"
+        onClick={() => fire(true)}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") fire(false);
+        }}
+        type="button"
+      >
+        <span aria-hidden="true" className="contents">
+          {interest.visual}
+        </span>
+      </button>
+      <h4 className="mt-4 text-lg font-semibold">{interest.title}</h4>
+      <p className="mt-2 text-[0.9375rem] leading-relaxed text-moon/72">{interest.description}</p>
+    </article>
+  );
 }
 
 /* Runs the paused CSS loops inside [data-play] only while that element is on screen. */
@@ -811,6 +1017,7 @@ export default function App() {
   usePlayInView();
   usePaperSpotlight();
   usePaperRipple();
+  const { soundOn, toggleSound, play } = useInterestAudio();
   const [still, setStill] = useState<boolean>(false);
 
   /* WCAG 2.2.2: html[data-still] pauses the interest-icon loops (see index.css). */
@@ -1199,16 +1406,27 @@ export default function App() {
                   ))}
                 </dl>
                 <div className="mt-16">
-                  <h3 className="text-2xl font-semibold tracking-[-0.02em]">Beyond the screen</h3>
+                  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                    <div>
+                      <h3 className="text-2xl font-semibold tracking-[-0.02em]">Beyond the screen</h3>
+                      <p className="mt-1 text-sm text-moon/72">Hover or tap an icon.</p>
+                    </div>
+                    <button
+                      aria-pressed={soundOn}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm text-moon/72 ring-1 ring-moon/25 transition-colors duration-200 hover:bg-white/6 hover:text-moon"
+                      onClick={toggleSound}
+                      type="button"
+                    >
+                      <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} viewBox="0 0 16 16" width="16">
+                        <path d="M2.5 6h2.5l3.5-3v10l-3.5-3H2.5Z" />
+                        {soundOn ? <path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9" /> : <path d="m11 6 3.5 4M14.5 6 11 10" />}
+                      </svg>
+                      Sound
+                    </button>
+                  </div>
                   <div data-play data-reveal className="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2">
                     {interests.map((interest) => (
-                      <article key={interest.title}>
-                        <div aria-hidden="true" className="flex h-12 items-center text-moon/60">
-                          {interest.visual}
-                        </div>
-                        <h4 className="mt-4 text-lg font-semibold">{interest.title}</h4>
-                        <p className="mt-2 text-[0.9375rem] leading-relaxed text-moon/72">{interest.description}</p>
-                      </article>
+                      <Interest interest={interest} key={interest.title} onPlay={play} />
                     ))}
                   </div>
                 </div>
