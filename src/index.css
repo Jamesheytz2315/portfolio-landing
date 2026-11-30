@@ -169,9 +169,12 @@
     mask-image: linear-gradient(transparent, #000 10rem, #000 calc(100% - 10rem), transparent);
   }
 
-  /* Cursor spotlight (usePaperSpotlight): sea-tinted dots on the same 24px grid, shown in a soft circle around the mouse.
-     Moves by transform only; z-0 like the grid, so it stays under the content wrappers. */
+  /* Cursor spotlight (usePaperSpotlight): accent dots on the same 24px grid, in a soft circle that trails the mouse.
+     Two layers: a halo of small dots, and a brighter core of larger dots, so the dots seem to swell toward the cursor.
+     JS sets --gx/--gy (grid offset in the spot's own box) and moves the box by transform only. z-0 like the grid. */
   .paper-spot {
+    --spot-dot: var(--color-sea);
+    --core-inset: 2.75rem;
     position: absolute;
     top: 0;
     left: 0;
@@ -179,16 +182,59 @@
     width: 9rem;
     height: 9rem;
     pointer-events: none;
-    opacity: 0;
-    background-image: radial-gradient(circle, color-mix(in srgb, var(--color-sea) 90%, transparent) 1.75px, transparent 2.25px);
-    background-size: 24px 24px;
-    mask-image: radial-gradient(closest-side, #000, transparent);
-    transition: opacity 300ms ease;
     will-change: transform;
   }
 
-  .paper-spot.is-on {
-    opacity: 1;
+  .paper-night .paper-spot {
+    --spot-dot: color-mix(in srgb, var(--color-sea) 70%, var(--color-moon));
+  }
+
+  .paper-spot::before,
+  .paper-spot::after {
+    position: absolute;
+    content: "";
+    opacity: 0;
+    background-size: 24px 24px;
+    mask-image: radial-gradient(closest-side, #000, transparent);
+    transition: opacity 400ms ease;
+  }
+
+  .paper-spot::before {
+    inset: 0;
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--spot-dot) 75%, transparent) 1.5px, transparent 2px);
+    background-position: var(--gx, 0) var(--gy, 0);
+  }
+
+  .paper-spot::after {
+    inset: var(--core-inset);
+    background-image: radial-gradient(circle, var(--spot-dot) 2.25px, transparent 2.75px);
+    background-position: calc(var(--gx, 0px) - var(--core-inset)) calc(var(--gy, 0px) - var(--core-inset));
+    transition-delay: 80ms;
+  }
+
+  .paper-spot.is-on::before,
+  .paper-spot.is-on::after {
+    opacity: 0.6; /* 40% fainter than full strength */
+  }
+
+  .paper-spot:not(.is-on)::after {
+    transition-delay: 0ms;
+    transition-duration: 200ms;
+  }
+
+  /* Click ripple (usePaperRipple): a short-lived canvas, drawn per frame, where a damped wave runs out through the
+     grid dots. Crests swell, brighten, lift and push outward; troughs shrink. `color` feeds the canvas fill. */
+  .paper-ripple {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    pointer-events: none;
+    color: var(--spot-dot, var(--color-sea));
+  }
+
+  .paper-night .paper-ripple {
+    --spot-dot: color-mix(in srgb, var(--color-sea) 70%, var(--color-moon));
   }
 
   /* Scrolled header: an overlay fades in (opacity only) for a denser fill and deeper shadow. */
@@ -393,7 +439,8 @@
     transition-duration: 0.01ms !important;
   }
 
-  .paper-spot {
+  .paper-spot,
+  .paper-ripple {
     display: none;
   }
 
@@ -433,12 +480,12 @@
   }
 }
 
-/* Footer "Pause animations" toggle (WCAG 2.2.2): freeze the interest-icon loops and hide the cursor spotlight. */
+/* Footer "Pause animations" toggle (WCAG 2.2.2): freeze the interest-icon loops and hide the cursor spotlight and click ripples. */
 html[data-still] :is(.icon-eq, .icon-lift, .icon-wobble, .icon-blink) {
   animation-play-state: paused !important;
 }
 
-html[data-still] .paper-spot {
+html[data-still] :is(.paper-spot, .paper-ripple) {
   display: none;
 }
 

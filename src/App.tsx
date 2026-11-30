@@ -281,9 +281,9 @@ function usePlayInView() {
 }
 
 /*
- * Cursor spotlight on each paper dot grid (day and night): a small layer of accent dots follows the mouse (transform only),
- * with its background offset so its dots land exactly on the grid. Mouse and trackpad only; off under
- * reduced motion, and hidden by CSS under html[data-still].
+ * Cursor spotlight on each paper dot grid (day and night): a small layer of accent dots trails the mouse with
+ * a short ease (transform only), its dot grid offset through --gx/--gy so the dots land exactly on the paper grid.
+ * Mouse and trackpad only; off under reduced motion, and hidden by CSS under html[data-still].
  */
 function usePaperSpotlight() {
   useEffect(() => {
@@ -298,26 +298,52 @@ function usePaperSpotlight() {
       const spot = paper.querySelector<HTMLElement>(":scope > [data-spot]");
       if (!spot) return () => {};
       let frame = 0;
-      let x = 0;
-      let y = 0;
-      const draw = () => {
-        frame = 0;
+      let last = 0;
+      let on = false;
+      const target = { x: 0, y: 0 };
+      const pos = { x: 0, y: 0 };
+      const place = () => {
         const half = spot.offsetWidth / 2;
-        const left = x - half;
-        const top = y - half;
+        const left = pos.x - half;
+        const top = pos.y - half;
         const gridX = (paper.clientWidth - tile) / 2; // the grid is positioned at 50% 0
         spot.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-        spot.style.backgroundPosition = `${gridX - left}px ${-top}px`;
+        spot.style.setProperty("--gx", `${gridX - left}px`);
+        spot.style.setProperty("--gy", `${-top}px`);
+      };
+      const tick = (now: number) => {
+        // Frame-rate independent ease: covers about 22% of the remaining distance per 60 Hz frame.
+        const ease = 1 - Math.pow(0.78, (now - last) / 16.7);
+        last = now;
+        pos.x += (target.x - pos.x) * ease;
+        pos.y += (target.y - pos.y) * ease;
+        place();
+        const settled = Math.abs(target.x - pos.x) < 0.3 && Math.abs(target.y - pos.y) < 0.3;
+        frame = settled ? 0 : requestAnimationFrame(tick);
       };
       const move = (e: PointerEvent) => {
         if (e.pointerType !== "mouse") return;
         const rect = paper.getBoundingClientRect();
-        x = e.clientX - rect.left;
-        y = e.clientY - rect.top;
-        spot.classList.add("is-on");
-        if (!frame) frame = requestAnimationFrame(draw);
+        target.x = e.clientX - rect.left;
+        target.y = e.clientY - rect.top;
+        if (!on) {
+          // Appear where the cursor is instead of sliding in from the last exit point.
+          on = true;
+          pos.x = target.x;
+          pos.y = target.y;
+          place();
+          spot.classList.add("is-on");
+          return;
+        }
+        if (!frame) {
+          last = performance.now();
+          frame = requestAnimationFrame(tick);
+        }
       };
-      const leave = () => spot.classList.remove("is-on");
+      const leave = () => {
+        on = false;
+        spot.classList.remove("is-on");
+      };
       paper.addEventListener("pointermove", move, { passive: true });
       paper.addEventListener("pointerleave", leave);
       return () => {
@@ -325,6 +351,104 @@ function usePaperSpotlight() {
         paper.removeEventListener("pointermove", move);
         paper.removeEventListener("pointerleave", leave);
         spot.classList.remove("is-on");
+      };
+    });
+    return () => cleanups.forEach((cleanup) => cleanup());
+  }, []);
+}
+
+/*
+ * Click ripple on each paper dot grid: a pointerdown starts a damped wave that travels out through the grid dots
+ * on a short-lived canvas. As the wavefront passes, each dot swells, brightens, lifts and is pushed outward, then
+ * settles, like a disturbed surface. Works for mouse, pen and touch; at most a few at once; removed when done.
+ * Off under reduced motion and under html[data-still].
+ */
+function usePaperRipple() {
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tile = 24; // must match the .paper::before background-size
+    const reach = 208; // px radius the wave travels
+    const duration = 1500; // ms
+    const wavelength = 46; // px between crests
+    const maxRipples = 4;
+    const cleanups = [...document.querySelectorAll<HTMLElement>(".paper")].map((paper) => {
+      const live = new Set<() => void>();
+      const down = (e: PointerEvent) => {
+        if (!e.isPrimary || e.button !== 0 || document.documentElement.hasAttribute("data-still")) return;
+        if (live.size >= maxRipples) live.values().next().value?.();
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const rect = paper.getBoundingClientRect();
+        const cx = e.clientX - rect.left;
+        const cy = e.clientY - rect.top;
+        const size = reach * 2;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.className = "paper-ripple";
+        canvas.setAttribute("aria-hidden", "true");
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+        canvas.style.width = `${size}px`;
+        canvas.style.height = `${size}px`;
+        canvas.style.transform = `translate3d(${cx - reach}px, ${cy - reach}px, 0)`;
+        paper.append(canvas);
+        ctx.scale(dpr, dpr);
+        ctx.fillStyle = getComputedStyle(canvas).color;
+        // Grid dots sit at x = width / 2 + k * tile and y = tile / 2 + j * tile (background at 50% 0, dot centred in its tile).
+        const originX = paper.clientWidth / 2;
+        // Fade like the grid's own mask (see .paper::before / .paper-night::before) so no dots land past it.
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const night = paper.classList.contains("paper-night");
+        const fadeTop = (night ? 10 : 8) * rem;
+        const fadeBottom = (night ? 10 : 14) * rem;
+        const height = paper.clientHeight;
+        const dots: { x: number; y: number; d: number; ux: number; uy: number; edge: number }[] = [];
+        for (let k = Math.ceil((cx - reach - originX) / tile); originX + k * tile <= cx + reach; k++) {
+          for (let j = Math.ceil((cy - reach - tile / 2) / tile); tile / 2 + j * tile <= cy + reach; j++) {
+            const x = originX + k * tile - cx;
+            const y = tile / 2 + j * tile - cy;
+            const d = Math.hypot(x, y);
+            const edge = Math.min(1, (y + cy) / fadeTop, (height - y - cy) / fadeBottom);
+            if (d > reach || edge <= 0) continue;
+            dots.push({ x: x + reach, y: y + reach, d, ux: d ? x / d : 0, uy: d ? y / d : 0, edge });
+          }
+        }
+        let frame = 0;
+        const start = performance.now();
+        const stop = () => {
+          cancelAnimationFrame(frame);
+          canvas.remove();
+          live.delete(stop);
+        };
+        const draw = (now: number) => {
+          const p = Math.min((now - start) / duration, 1);
+          const front = reach * (1 - Math.pow(1 - p, 1.6)); // fast start, slowing as it spreads
+          const fade = Math.pow(1 - p, 1.4);
+          ctx.clearRect(0, 0, size, size);
+          for (const dot of dots) {
+            const u = dot.d - front; // < 0: behind the wavefront
+            if (u > 14) continue;
+            const envelope = Math.exp(-((u / (u < 0 ? 60 : 12)) ** 2));
+            const h = Math.cos((u / wavelength) * Math.PI * 2) * envelope * fade / (1 + dot.d / 220);
+            const strength = Math.abs(h);
+            if (strength < 0.04) continue;
+            const push = h * 5; // crests push outward, troughs pull in
+            const radius = Math.max(0.4, 1.2 + h * 1.9);
+            ctx.globalAlpha = Math.min(1, 0.2 + strength * 1.1) * dot.edge;
+            ctx.beginPath();
+            ctx.arc(dot.x + dot.ux * push, dot.y + dot.uy * push - h * 2.5, radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          frame = p < 1 ? requestAnimationFrame(draw) : 0;
+          if (!frame) stop();
+        };
+        live.add(stop);
+        frame = requestAnimationFrame(draw);
+      };
+      paper.addEventListener("pointerdown", down, { passive: true });
+      return () => {
+        paper.removeEventListener("pointerdown", down);
+        live.forEach((stop) => stop());
       };
     });
     return () => cleanups.forEach((cleanup) => cleanup());
@@ -686,6 +810,7 @@ export default function App() {
   useActiveNav();
   usePlayInView();
   usePaperSpotlight();
+  usePaperRipple();
   const [still, setStill] = useState<boolean>(false);
 
   /* WCAG 2.2.2: html[data-still] pauses the interest-icon loops (see index.css). */
