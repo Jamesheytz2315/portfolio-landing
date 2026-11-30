@@ -157,8 +157,18 @@ const philnitsPassers: Certificate = {
   linkLabel: "View passer list",
 };
 
+const datacampCertificate: Certificate = {
+  src: "/images/certificates/datacamp-associate-data-analyst.webp",
+  alt: "DataCamp certificate confirming that James Matthew Garcia has been certified as an Associate Data Analyst, certified on May 31, 2024, certificate ID DAA0018563657408",
+  width: 1098,
+  height: 630,
+  title: "DataCamp Associate Data Analyst",
+  caption: "Certified on May 31, 2024. Certificate ID DAA0018563657408.",
+  linkLabel: "View certificate",
+};
+
 const certifications: { title: string; year: string; proof?: Certificate }[] = [
-  { title: "DataCamp: Associate Data Analyst", year: "2024" },
+  { title: "DataCamp: Associate Data Analyst", year: "2024", proof: datacampCertificate },
   { title: "PhilNITS: Half passer", year: "2025", proof: philnitsPassers },
 ];
 
@@ -1389,7 +1399,7 @@ export default function App() {
                           <Lightbox
                             buttonClassName="flex min-h-11 items-center sm:-my-3 sm:ml-3 sm:inline-block sm:min-h-0 sm:py-3 text-sm font-medium underline decoration-moon/40 underline-offset-4 hover:decoration-moon"
                             caption={cert.proof.caption}
-                            dialogWidth="w-[min(40rem,calc(100vw-2rem))]"
+                            dialogWidth={cert.proof.width > cert.proof.height ? "w-[min(60rem,calc(100vw-2rem))]" : "w-[min(40rem,calc(100vw-2rem))]"}
                             image={{ src: cert.proof.src, alt: cert.proof.alt, width: cert.proof.width, height: cert.proof.height }}
                             title={cert.proof.title}
                           >
