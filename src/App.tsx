@@ -147,9 +147,19 @@ const webProjects: WebProject[] = [
   },
 ];
 
-const certifications = [
+const philnitsPassers: Certificate = {
+  src: "/images/certificates/philnits-fe-passers.webp",
+  alt: "University of San Carlos official list of PM passers of the Fundamental Information Technology Engineers (FE) exam, with Garcia, James Matthew Creer highlighted",
+  width: 1000,
+  height: 1000,
+  title: "PhilNITS FE exam, PM passers",
+  caption: "Official list of University of San Carlos passers, 2025.",
+  linkLabel: "View passer list",
+};
+
+const certifications: { title: string; year: string; proof?: Certificate }[] = [
   { title: "DataCamp: Associate Data Analyst", year: "2024" },
-  { title: "PhilNITS: Half passer", year: "2025" },
+  { title: "PhilNITS: Half passer", year: "2025", proof: philnitsPassers },
 ];
 
 const aboutFacts = [
@@ -1375,6 +1385,17 @@ export default function App() {
                       <dd className="text-lg">
                         {cert.title}{" "}
                         <span className="ml-2 text-moon/72">{cert.year}</span>
+                        {cert.proof && (
+                          <Lightbox
+                            buttonClassName="flex min-h-11 items-center sm:-my-3 sm:ml-3 sm:inline-block sm:min-h-0 sm:py-3 text-sm font-medium underline decoration-moon/40 underline-offset-4 hover:decoration-moon"
+                            caption={cert.proof.caption}
+                            dialogWidth="w-[min(40rem,calc(100vw-2rem))]"
+                            image={{ src: cert.proof.src, alt: cert.proof.alt, width: cert.proof.width, height: cert.proof.height }}
+                            title={cert.proof.title}
+                          >
+                            {cert.proof.linkLabel}
+                          </Lightbox>
+                        )}
                       </dd>
                     </div>
                   ))}
