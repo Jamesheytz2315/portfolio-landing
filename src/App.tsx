@@ -114,7 +114,10 @@ type WebProject = {
   place: string;
   url: string;
   summary: string;
-  features: string[];
+  features?: string[];
+  stack?: string[];
+  status?: string;
+  linkLabel?: string;
   images: { src: string; alt: string }[];
 };
 
@@ -143,6 +146,37 @@ const webProjects: WebProject[] = [
     images: [
       { src: "/images/projects/twc-home.jpg", alt: "TWC Pickleball Court home page with the venue hero and booking buttons" },
       { src: "/images/projects/twc-booking.jpg", alt: "TWC Pickleball Court booking page showing the three-court schedule grid" },
+    ],
+  },
+];
+
+const ongoingIntro = "Demo websites I'm designing and building solo, based on two Cebu businesses. Both are still in progress and are not the businesses' official sites.";
+
+const ongoingProjects: WebProject[] = [
+  {
+    title: "Nadine Optical",
+    place: "Eye clinic, Lahug, Cebu City",
+    url: "https://nadine-optical.vercel.app",
+    status: "Solo demo, in progress",
+    linkLabel: "View demo",
+    summary: "Front-end demo with a photo hero, services, a five-step eye-exam booking form and a staff page for bookings and messages. Booking rules live in one module covered by 16 unit tests.",
+    stack: ["React", "TypeScript", "Vite", "Tailwind CSS", "Vitest", "Vercel"],
+    images: [
+      { src: "/images/projects/nadine-optical-home.jpg", alt: "Nadine Optical demo home page with a clinic photo, the headline Expert eye care, within your budget, and a Schedule an Eye Exam card" },
+      { src: "/images/projects/nadine-optical-booking.jpg", alt: "Nadine Optical demo booking section with five steps and a choice of eye exams and fittings" },
+    ],
+  },
+  {
+    title: "Chocolate Cakes by Nicole",
+    place: "Bakery with ten branches across Cebu",
+    url: "https://chocolate-cakes-by-nicole.vercel.app",
+    status: "Solo demo, in progress",
+    linkLabel: "View demo",
+    summary: "One-page site with the signature cake, the menu, the bakery's SunStar Best of Cebu awards, how to order and a branch list with call and text buttons. Every fact on the page cites its source.",
+    stack: ["JavaScript", "Vite", "CSS", "Schema.org", "Vercel"],
+    images: [
+      { src: "/images/projects/chocolate-cakes-home.jpg", alt: "Chocolate Cakes by Nicole demo home page with the bakery name over a dark chocolate cake photo" },
+      { src: "/images/projects/chocolate-cakes-branches.jpg", alt: "Chocolate Cakes by Nicole demo branch list, 10 branches across Cebu, with call buttons" },
     ],
   },
 ];
@@ -939,6 +973,52 @@ function CertificateCard({ cert, dark = false }: { cert: Certificate; dark?: boo
   );
 }
 
+/* One website project: two framed screenshots, title, place, link, summary, then features and/or stack. */
+function WebProjectShowcase({ site, className }: { site: WebProject; className: string }) {
+  return (
+    <article className={"web-project " + className}>
+      <div className="relative md:mb-24" data-reveal>
+        {site.images.map((image, i) => (
+          <BrowserFrame
+            className={
+              i === 0
+                ? "shot-main shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)]"
+                : "shot-side hidden shadow-[0_18px_40px_-16px_rgb(16_32_46/0.55)] md:absolute md:-bottom-10 md:-right-4 md:block lg:-right-6 md:w-[55%]"
+            }
+            domain={new URL(site.url).host}
+            image={image}
+            key={image.src}
+          />
+        ))}
+      </div>
+      <h4 className="mt-8 text-balance text-[clamp(1.375rem,2.2vw,1.875rem)] font-semibold leading-[1.1] tracking-[-0.03em]">
+        {site.title}
+      </h4>
+      <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
+        <span className="text-ink/70">{site.place}</span>
+        {site.status && <span className="rounded-full bg-white/70 px-3 py-1 text-sm font-medium">{site.status}</span>}
+        <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href={site.url} rel="noreferrer" target="_blank">
+          {site.linkLabel ?? "Visit site"} <span aria-hidden="true">↗</span>
+          <span className="sr-only"> (opens in new tab)</span>
+        </a>
+      </p>
+      <p className="mt-3 max-w-[65ch] text-ink/70">{site.summary}</p>
+      {site.features && (
+        <p className="mt-4 max-w-[65ch] text-sm text-ink/70">
+          <span className="font-medium text-ink">Features: </span>
+          {site.features.join(", ")}
+        </p>
+      )}
+      {site.stack && (
+        <div className="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
+          <p className="text-sm text-ink/70 sm:pt-2">Stack</p>
+          <Tags items={site.stack} />
+        </div>
+      )}
+    </article>
+  );
+}
+
 /* Screenshot in a frosted "browser window" frame; the top bar is decorative. */
 function BrowserFrame({
   domain,
@@ -1240,37 +1320,12 @@ export default function App() {
                   <Tags items={webStack} />
                 </div>
                 {webProjects.map((site, index) => (
-                  <article className={"web-project " + (index ? "mt-20 md:mt-28" : "mt-10")} key={site.title}>
-                    <div className="relative md:mb-24" data-reveal>
-                      {site.images.map((image, i) => (
-                        <BrowserFrame
-                          className={
-                            i === 0
-                              ? "shot-main shadow-[0_10px_30px_-18px_rgb(16_32_46/0.45)]"
-                              : "shot-side hidden shadow-[0_18px_40px_-16px_rgb(16_32_46/0.55)] md:absolute md:-bottom-10 md:-right-4 md:block lg:-right-6 md:w-[55%]"
-                          }
-                          domain={new URL(site.url).host}
-                          image={image}
-                          key={image.src}
-                        />
-                      ))}
-                    </div>
-                    <h4 className="mt-8 text-balance text-[clamp(1.375rem,2.2vw,1.875rem)] font-semibold leading-[1.1] tracking-[-0.03em]">
-                      {site.title}
-                    </h4>
-                    <p className="mt-2 flex flex-wrap items-center gap-x-5">
-                      <span className="text-ink/70">{site.place}</span>
-                      <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium underline decoration-ink/40 underline-offset-4 transition-colors hover:decoration-ink" href={site.url} rel="noreferrer" target="_blank">
-                        Visit site <span aria-hidden="true">↗</span>
-                        <span className="sr-only"> (opens in new tab)</span>
-                      </a>
-                    </p>
-                    <p className="mt-3 max-w-[65ch] text-ink/70">{site.summary}</p>
-                    <p className="mt-4 max-w-[65ch] text-sm text-ink/70">
-                      <span className="font-medium text-ink">Features: </span>
-                      {site.features.join(", ")}
-                    </p>
-                  </article>
+                  <WebProjectShowcase className={index ? "mt-20 md:mt-28" : "mt-10"} key={site.title} site={site} />
+                ))}
+                <h3 data-reveal className="mt-20 text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.1] tracking-[-0.02em] md:mt-28">Ongoing projects</h3>
+                <p className="mt-3 max-w-[65ch] text-ink/70">{ongoingIntro}</p>
+                {ongoingProjects.map((site, index) => (
+                  <WebProjectShowcase className={index ? "mt-20 md:mt-28" : "mt-10"} key={site.title} site={site} />
                 ))}
                 <h3 data-reveal className="mt-20 text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-[1.1] tracking-[-0.02em] md:mt-28">Undergraduate thesis</h3>
                 {projects.map((project) => (
