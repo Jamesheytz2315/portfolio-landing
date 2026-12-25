@@ -1,444 +1,379 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --color-ink: #10202e;
-  --color-moon: #eaf1f5;
-  --color-sea: #2f8f83;
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --color-night: #0b0c0e;
+  --color-coal: #141518;
+  --color-bone: #f1efea;
+  --color-ash: #a9aaae; /* muted text on night and coal, 7:1 or better */
+  --color-slate: #4b4c50; /* muted text on bone, 7:1 */
+  --color-line: #303236;
 }
 
 @layer base {
-  /* Lightbox dialogs: stop the page scrolling behind them. */
-  html:has(.lightbox[open]) {
-    overflow: hidden;
-  }
-
   :root {
-    /* Sky stops, dawn to deep night. Each section ends on the next one's start color. */
-    --sky-dawn: #d9e3ec;
-    --sky-sunrise: #eedfd0;
-    --sky-morning: #cfe4e6;
-    --sky-noon: #a9d2d8;
-    --sky-afternoon: #e9c79a;
-    --sky-gold: #efb46a;
-    --sky-rose: #b86a8a;
-    --sky-dusk: #2c3a63;
-    --sky-evening: #1c2747;
-    --sky-night: #121a30;
-    --sky-deep: #0c1222;
-
+    color-scheme: dark;
     font-family: var(--font-sans);
-    font-optical-sizing: auto;
-    color: var(--color-ink);
-    background: var(--sky-deep);
     font-synthesis: none;
+    color: var(--color-bone);
+    background: var(--color-night);
     text-rendering: optimizeLegibility;
+    scrollbar-color: #55575c var(--color-night);
   }
 
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 5.25rem; /* 56px pill + 12px top offset + 16px breathing room */
+    scroll-padding-top: 4.5rem;
+  }
+
+  /* Open dialogs (menu, lightbox): stop the page scrolling behind them. */
+  html:has(dialog[open]) {
+    overflow: hidden;
   }
 
   body {
     min-width: 320px;
     font-size: 1.0625rem;
-    line-height: 1.65;
+    line-height: 1.6;
   }
 
-  a:focus-visible,
-  button:focus-visible {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  dd {
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 4px;
   }
 
   ::selection {
-    color: var(--color-ink);
-    background: var(--sky-gold);
+    color: var(--color-night);
+    background: var(--color-bone);
   }
 }
 
 @layer components {
-  .section-label {
-    font-size: 1.125rem;
-    font-weight: 600;
-    line-height: 1.3;
+  .shell {
+    width: 100%;
+    max-width: 105rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
   }
 
   @media (width >= 48rem) {
-    .section-label {
-      font-size: 1.25rem;
+    .shell {
+      padding-inline: 2.5rem;
     }
   }
 
-  /* Arched window: semicircular top, softly rounded bottom (4:5 frame). */
-  .arch {
-    border-radius: 50% 50% 1rem 1rem / 40% 40% 1rem 1rem;
+  @media (width >= 64rem) {
+    .shell {
+      padding-inline: 3.5rem;
+    }
   }
 
-  /* Sky: each section's gradient plus 1-3 static colour blobs from the sky tokens.
-     Every blob ends inside its own section (centre Y >= radius Y from the edge) so seams stay invisible. */
-  .sky-dawn {
-    background:
-      radial-gradient(min(44rem, 110vw) 22rem at 88% 24rem, color-mix(in srgb, var(--sky-gold) 24%, transparent), transparent),
-      radial-gradient(min(40rem, 100vw) 16rem at 0% calc(100% - 16rem), color-mix(in srgb, var(--sky-noon) 30%, transparent), transparent),
-      linear-gradient(var(--sky-dawn), var(--sky-sunrise));
+  .title {
+    font-size: clamp(2.375rem, 5vw, 4.75rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.035em;
   }
 
-  /* Small overlap so fractional section edges never show an anti-aliased seam. */
-  .sky-morning,
-  .sky-noon,
-  .sky-afternoon,
-  .sky-sunset,
-  .sky-dusk,
-  .sky-night,
-  .sky-deep {
-    margin-top: -2px;
+  .subtitle {
+    font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
   }
 
-  .sky-morning {
-    background:
-      radial-gradient(min(46rem, 110vw) 20rem at 100% 22rem, rgb(255 255 255 / 0.4), transparent),
-      radial-gradient(min(40rem, 100vw) 18rem at 0% calc(100% - 20rem), color-mix(in srgb, var(--sky-noon) 28%, transparent), transparent),
-      linear-gradient(var(--sky-sunrise), var(--sky-morning));
+  /* Text link with a thin rule that turns solid on hover. */
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.4em;
+    transition: text-decoration-color 200ms ease;
   }
 
-  /* Noon end is the tightest ink/70 spot (~4.8:1): only white (lightening) blobs near it. */
-  .sky-noon {
-    background:
-      radial-gradient(min(48rem, 110vw) 22rem at 0% 26rem, rgb(255 255 255 / 0.35), transparent),
-      radial-gradient(min(44rem, 110vw) 24rem at 100% 50%, color-mix(in srgb, var(--sky-gold) 16%, transparent), transparent),
-      radial-gradient(min(48rem, 110vw) 22rem at 100% calc(100% - 24rem), rgb(255 255 255 / 0.3), transparent),
-      linear-gradient(var(--sky-morning), var(--sky-noon));
+  .link:hover,
+  .group:hover .link {
+    text-decoration-color: currentColor;
   }
 
-  .sky-afternoon {
-    background:
-      radial-gradient(min(44rem, 110vw) 16rem at 0% 18rem, rgb(255 255 255 / 0.3), transparent),
-      radial-gradient(min(52rem, 120vw) 18rem at 100% calc(100% - 20rem), color-mix(in srgb, var(--sky-gold) 30%, transparent), transparent),
-      linear-gradient(var(--sky-noon), var(--sky-afternoon));
-  }
-
-  /* Sunset band (decorative, no text): horizon glow. */
-  .sky-sunset {
-    background:
-      radial-gradient(min(56rem, 120vw) 34% at 50% 62%, rgb(255 255 255 / 0.3), color-mix(in srgb, var(--sky-gold) 35%, transparent) 45%, transparent),
-      linear-gradient(var(--sky-afternoon), var(--sky-gold) 40%, var(--sky-rose) 70%, var(--sky-dusk));
-  }
-
-  /* Rose afterglow continues the band; faint noon tint low left. */
-  .sky-dusk {
-    background:
-      radial-gradient(min(40rem, 100vw) 14rem at 88% 16rem, color-mix(in srgb, var(--sky-rose) 18%, transparent), transparent),
-      radial-gradient(min(44rem, 110vw) 18rem at 0% calc(100% - 20rem), color-mix(in srgb, var(--sky-noon) 8%, transparent), transparent),
-      linear-gradient(var(--sky-dusk), var(--sky-evening));
-  }
-
-  .sky-night {
-    background:
-      radial-gradient(min(44rem, 110vw) 18rem at 100% 20rem, color-mix(in srgb, var(--sky-noon) 8%, transparent), transparent),
-      radial-gradient(min(48rem, 110vw) 20rem at 0% calc(100% - 22rem), color-mix(in srgb, var(--color-sea) 12%, transparent), transparent),
-      linear-gradient(var(--sky-evening), var(--sky-night));
-  }
-
-  .sky-deep {
-    background:
-      radial-gradient(min(44rem, 110vw) 16rem at 100% 18rem, color-mix(in srgb, var(--color-sea) 14%, transparent), transparent),
-      linear-gradient(var(--sky-night), var(--sky-deep));
-  }
-
-  /* Paper dot grid over the four day sections (and, via .paper-night, the three night sections). One pseudo-element keeps the dots aligned across seams.
-     z-0: above the unpositioned section backgrounds, below content wrappers (z-[1]). 50% 0 puts a dot column on the page centre. */
-  .paper {
-    position: relative;
-  }
-
-  .paper::before {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    content: "";
-    pointer-events: none;
-    background: radial-gradient(circle, rgb(16 32 46 / 0.13) 1px, transparent 1.5px) 50% 0 / 24px 24px;
-    mask-image: linear-gradient(transparent, #000 8rem, #000 calc(100% - 14rem), transparent);
-  }
-
-  /* Night grid over Education, About and Contact: moon-coloured dots, fading in below the sunset band and out at the page end. */
-  .paper-night::before {
-    background-image: radial-gradient(circle, rgb(234 241 245 / 0.1) 1px, transparent 1.5px);
-    mask-image: linear-gradient(transparent, #000 10rem, #000 calc(100% - 10rem), transparent);
-  }
-
-  /* Cursor spotlight (usePaperSpotlight): accent dots on the same 24px grid, in a soft circle that trails the mouse.
-     Two layers: a halo of small dots, and a brighter core of larger dots, so the dots seem to swell toward the cursor.
-     JS sets --gx/--gy (grid offset in the spot's own box) and moves the box by transform only. z-0 like the grid. */
-  .paper-spot {
-    --spot-dot: var(--color-sea);
-    --core-inset: 2.75rem;
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 0;
-    width: 9rem;
-    height: 9rem;
-    pointer-events: none;
-    will-change: transform;
-  }
-
-  .paper-night .paper-spot {
-    --spot-dot: color-mix(in srgb, var(--color-sea) 70%, var(--color-moon));
-  }
-
-  .paper-spot::before,
-  .paper-spot::after {
-    position: absolute;
-    content: "";
-    opacity: 0;
-    background-size: 24px 24px;
-    mask-image: radial-gradient(closest-side, #000, transparent);
-    transition: opacity 400ms ease;
-  }
-
-  .paper-spot::before {
-    inset: 0;
-    background-image: radial-gradient(circle, color-mix(in srgb, var(--spot-dot) 75%, transparent) 1.5px, transparent 2px);
-    background-position: var(--gx, 0) var(--gy, 0);
-  }
-
-  .paper-spot::after {
-    inset: var(--core-inset);
-    background-image: radial-gradient(circle, var(--spot-dot) 2.25px, transparent 2.75px);
-    background-position: calc(var(--gx, 0px) - var(--core-inset)) calc(var(--gy, 0px) - var(--core-inset));
-    transition-delay: 80ms;
-  }
-
-  .paper-spot.is-on::before,
-  .paper-spot.is-on::after {
-    opacity: 0.6; /* 40% fainter than full strength */
-  }
-
-  .paper-spot:not(.is-on)::after {
-    transition-delay: 0ms;
-    transition-duration: 200ms;
-  }
-
-  /* Click ripple (usePaperRipple): a short-lived canvas, drawn per frame, where a damped wave runs out through the
-     grid dots. Crests swell, brighten, lift and push outward; troughs shrink. `color` feeds the canvas fill. */
-  .paper-ripple {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 0;
-    pointer-events: none;
-    color: var(--spot-dot, var(--color-sea));
-  }
-
-  .paper-night .paper-ripple {
-    --spot-dot: color-mix(in srgb, var(--color-sea) 70%, var(--color-moon));
-  }
-
-  /* Scrolled header: an overlay fades in (opacity only) for a denser fill and deeper shadow. */
-  .header-pill {
-    position: relative;
-  }
-
-  .header-pill::before {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    content: "";
-    pointer-events: none;
-    background: rgb(255 255 255 / 0.3); /* 65% fill + 30% of the rest ≈ white/75 */
-    border-radius: inherit;
-    box-shadow: 0 14px 34px -16px rgb(16 32 46 / 0.55);
-    opacity: 0;
-    transition: opacity 300ms ease;
-  }
-
-  header[data-scrolled] .header-pill::before {
-    opacity: 1;
-  }
-
-  .nav-link {
-    position: relative;
-    display: inline-block;
-    padding: 0.875rem 0.5rem;
-    white-space: nowrap;
-    border-radius: 9999px;
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    padding-inline: 1.625rem;
+    font-weight: 600;
+    color: var(--color-night);
+    background: var(--color-bone);
     transition: background-color 200ms ease;
   }
 
-  .nav-link:hover {
-    background: rgb(16 32 46 / 0.06);
+  .button:hover {
+    background: #fff;
   }
 
-  .nav-link:focus-visible {
-    outline-offset: 2px;
+  .button:focus-visible {
+    outline-color: var(--color-bone);
   }
 
-  /* One bar shared by all links; useActiveNav sets --nav-x/--nav-w and data-active. */
-  .nav-indicator {
-    position: absolute;
-    bottom: 0.75rem;
-    left: 0;
-    width: 1px;
-    height: 2px;
-    pointer-events: none;
-    background: currentColor;
-    border-radius: 9999px;
+  /* Header: clear over the hero, solid once the page scrolls. */
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 20;
+    transition: background-color 300ms ease;
+  }
+
+  .site-header[data-scrolled] {
+    background: var(--color-night);
+  }
+
+  .site-header .place,
+  .site-header .name {
+    transition: opacity 250ms ease;
+  }
+
+  .site-header:not([data-scrolled]) .name:not(:focus-visible),
+  .site-header[data-scrolled] .place,
+  .site-header:has(.name:focus-visible) .place {
     opacity: 0;
-    transform: translateX(var(--nav-x, 0)) scaleX(var(--nav-w, 0));
-    transform-origin: left;
-    transition:
-      transform 350ms ease,
-      opacity 200ms ease;
   }
 
-  .nav-indicator[data-active] {
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    text-decoration: underline transparent;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.5em;
+    transition: text-decoration-color 200ms ease;
+  }
+
+  .nav-link:hover {
+    text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+  }
+
+  .nav-link[aria-current] {
+    text-decoration-color: currentColor;
+  }
+
+  .smoke {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(60% 70% at 66% 34%, #3a3d43, var(--color-night));
+  }
+
+  .smoke canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+
+  .smoke canvas[data-ready] {
     opacity: 1;
   }
 
-  /* Skill pills: shadow lives on a pseudo-element so hover only animates opacity/translate. */
-  .tag {
+  /*
+   * Hero. Below 64rem: portrait on top, then name and intro stacked under it.
+   * From 64rem: intro on the left, portrait right of centre, name across the full width at the bottom.
+   */
+  .hero {
+    --hero-h: 100svh;
+    --photo-h: clamp(18rem, 50svh, 44rem);
     position: relative;
-    transition:
-      translate 200ms ease,
-      opacity 250ms ease;
+    display: flex;
+    flex-direction: column;
+    min-height: max(var(--hero-h), 40rem);
+    overflow: hidden;
+    isolation: isolate;
   }
 
-  /* Skills filter: pills outside the chosen project fade back. */
-  .tag.is-dim {
-    opacity: 0.3;
+  .portrait {
+    position: relative;
+    width: auto;
+    max-width: none;
+    height: var(--photo-h);
+    aspect-ratio: 4 / 5;
+    margin: 3.25rem auto 0;
+    filter: grayscale(1) contrast(1.06) brightness(1.04);
+    mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); /* hides the photo's straight sides */
   }
 
-  .tag::after {
+  .hero-shade {
     position: absolute;
-    inset: 0;
-    content: "";
+    inset: calc(3.25rem + var(--photo-h) * 0.5) 0 0;
     pointer-events: none;
-    border-radius: inherit;
-    box-shadow: 0 8px 18px -10px rgb(16 32 46 / 0.45);
-    opacity: 0;
-    transition: opacity 200ms ease;
+    background: linear-gradient(transparent, var(--color-night) calc(var(--photo-h) * 0.48));
+  }
+
+  .hero-copy {
+    position: relative;
+    margin-top: calc(var(--photo-h) * -0.32); /* the name starts just under the chin */
+    padding-bottom: 1.75rem;
+  }
+
+  .hero-name {
+    font-size: min(27.5vw, 13rem);
+    font-weight: 700;
+    line-height: 0.84;
+    letter-spacing: -0.045em;
+    margin-left: -0.04em;
+  }
+
+  .hero-name > span {
+    display: block;
+  }
+
+  @media (width >= 64rem) {
+    .hero {
+      --hero-h: clamp(40rem, 100svh, 72vw);
+      display: block;
+      height: var(--hero-h);
+      min-height: 0;
+    }
+
+    .portrait {
+      position: absolute;
+      top: 0;
+      right: max(3vw, calc(50vw - 38rem));
+      height: calc(var(--hero-h) * 1.08);
+      margin: 0;
+    }
+
+    .hero-shade {
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgb(11 12 14 / 0.78), rgb(11 12 14 / 0.58) 32%, transparent 50%),
+        linear-gradient(transparent 45%, var(--color-night) 90%);
+    }
+
+    .hero-copy {
+      position: static;
+      padding-bottom: 0;
+      margin-block: 0;
+    }
+
+    .hero-intro {
+      position: absolute;
+      top: 25%;
+      width: 27.5rem;
+    }
+
+    .hero-name {
+      position: absolute;
+      bottom: 2.25rem;
+      font-size: min(calc((min(100vw, 105rem) - 7rem) / 6.08), calc(var(--hero-h) * 0.26)); /* fills the .shell width */
+      white-space: nowrap;
+      margin-left: -0.05em;
+    }
+
+    .hero-name > span {
+      display: inline-block;
+    }
+  }
+
+  /* Project screenshots sit in a clipped frame; the image eases in as it scrolls into view (CSS only). */
+  .shot {
+    display: block;
+    overflow: hidden;
+    background: var(--color-coal);
+  }
+
+  .shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    transition: scale 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .thesis-figure {
+    font-size: clamp(5.25rem, 17.5vw, 18rem);
+    font-weight: 700;
+    line-height: 0.82;
+    letter-spacing: -0.06em;
+    margin-left: -0.05em;
+    font-variant-numeric: lining-nums;
+  }
+
+  .skill {
+    padding-block: 0.5625rem;
+    font-size: clamp(1.25rem, 2vw, 1.75rem);
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    text-align: left;
+    text-decoration: underline transparent;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+    transition:
+      color 250ms ease,
+      text-decoration-color 200ms ease;
+  }
+
+  button.skill:hover {
+    text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+  }
+
+  .skill[aria-pressed="true"] {
+    text-decoration-color: currentColor;
+  }
+
+  .skill.is-dim {
+    color: #696b70;
+  }
+
+  dialog::backdrop {
+    background: rgb(11 12 14 / 0.86);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The one entrance: the light comes up on the portrait while the name rises into place. Nothing starts hidden. */
+  .portrait {
+    animation: light-up 1600ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .hero-name > span {
+    animation: name-rise 1100ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .hero-name > span + span {
+    animation-delay: 80ms;
   }
 
   @media (hover: hover) {
-    .tag:hover::after {
-      opacity: 1;
+    a.shot:hover img,
+    .group:hover .shot img {
+      scale: 1.015;
     }
   }
 
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .tag:hover {
-      translate: 0 -2px;
+  @supports (animation-timeline: view()) {
+    .shot-ease img {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
     }
-  }
-
-  /* Web project screenshots (md+, where the booking frame overlaps): transform-only nudge. */
-  @media (width >= 48rem) and (prefers-reduced-motion: no-preference) {
-    .shot-main,
-    .shot-side {
-      transition: transform 400ms ease;
-    }
-
-    html:not([data-still]) .web-project:is(:hover, :focus-within) .shot-main {
-      transform: scale(1.01);
-    }
-
-    html:not([data-still]) .web-project:is(:hover, :focus-within) .shot-side {
-      transform: translate(-6px, -6px);
-    }
-  }
-
-  /* Interest icon loops (inline SVG): paused until usePlayInView marks the grid as on screen.
-     fill-box makes each SVG part transform around its own box, not the SVG canvas. */
-  :is(.icon-eq, .icon-lift, .icon-wobble, .icon-pad, .icon-note) {
-    transform-box: fill-box;
-  }
-
-  .icon-wobble,
-  .icon-pad {
-    transform-origin: center;
-  }
-
-  /* Music note: hidden until the music icon reacts. */
-  .icon-note {
-    opacity: 0;
-  }
-
-  .icon-eq {
-    transform-origin: bottom;
-    animation: icon-eq ease-in-out infinite paused;
-  }
-
-  .icon-lift {
-    animation: icon-lift 2.4s ease-in-out infinite paused;
-  }
-
-  .icon-wobble {
-    animation: icon-wobble 3s ease-in-out infinite paused;
-  }
-
-  .icon-blink {
-    animation: icon-blink 2s ease-in-out infinite paused;
-  }
-}
-
-@keyframes icon-eq {
-  50% {
-    transform: scaleY(0.4);
-  }
-}
-
-@keyframes icon-lift {
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-@keyframes icon-wobble {
-  25% {
-    transform: rotate(-8deg);
-  }
-  75% {
-    transform: rotate(8deg);
-  }
-}
-
-@keyframes icon-blink {
-  50% {
-    opacity: 0.25;
-  }
-}
-
-@keyframes hero-line {
-  from {
-    transform: translateY(105%);
-  }
-}
-
-@keyframes hero-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
-@keyframes hero-portrait {
-  from {
-    clip-path: inset(12% 0 0 0);
-    transform: scale(1.04);
-  }
-  to {
-    clip-path: inset(0);
-    transform: none;
-  }
-}
-
-@keyframes hero-glow {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
   }
 }
 
@@ -450,178 +385,24 @@
   *,
   *::before,
   *::after {
-    scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
 
-  .paper-spot,
-  .paper-ripple {
-    display: none;
-  }
-
-  /* Icon loops stay paused. */
-  .icon-eq,
-  .icon-lift,
-  .icon-wobble,
-  .icon-blink {
-    animation-play-state: paused !important;
+@keyframes light-up {
+  from {
+    filter: grayscale(1) contrast(1.2) brightness(0.35);
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .is-playing :is(.icon-eq, .icon-lift, .icon-wobble, .icon-blink) {
-    animation-play-state: running;
-  }
-
-  /* Hero entrance (CSS only, ~1s). Name lines rise out of a mask, then the rest fades up. */
-  .hero-line > span {
-    animation: hero-line 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-
-  .hero-line + .hero-line > span {
-    animation-delay: 90ms;
-  }
-
-  .hero-rise {
-    animation: hero-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards;
-  }
-
-  .hero-portrait {
-    animation: hero-portrait 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-
-  .hero-glow {
-    animation: hero-glow 1000ms ease-out backwards;
+@keyframes name-rise {
+  from {
+    transform: translateY(0.18em);
   }
 }
 
-/* Interest reactions (the Interest component sets data-active for ~0.9s on hover or press). Unlayered so they
-   beat the base loops and the Tailwind delay utility. Off under reduced motion and Pause animations. */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-still]) .interest[data-active] {
-    .icon-eq {
-      animation-duration: 0.26s !important;
-      animation-play-state: running;
-    }
-
-    .icon-note {
-      animation: icon-note 900ms ease-out;
-    }
-
-    .icon-lift {
-      animation: icon-heave 700ms cubic-bezier(0.3, 0.7, 0.4, 1);
-    }
-
-    .icon-wobble {
-      animation: icon-throw 850ms cubic-bezier(0.2, 0.8, 0.3, 1);
-    }
-
-    .icon-pad {
-      animation: icon-shake 420ms ease-in-out;
-    }
-
-    .icon-blink {
-      animation: icon-blink 0.18s ease-in-out 4;
-    }
-  }
-}
-
-@keyframes icon-note {
-  0% {
-    opacity: 0;
-    transform: translate(-3px, 6px) rotate(-12deg);
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(3px, -10px) rotate(10deg);
-  }
-}
-
-@keyframes icon-heave {
-  0% {
-    transform: translateY(0);
-  }
-  35% {
-    transform: translateY(-9px);
-  }
-  52% {
-    transform: translateY(1.5px);
-  }
-  68% {
-    transform: translateY(-2px);
-  }
-  84% {
-    transform: translateY(0.5px);
-  }
-  100% {
-    transform: translateY(0);
-  }
-}
-
-@keyframes icon-throw {
-  0% {
-    transform: translate(0, 0) rotate(0);
-  }
-  45% {
-    transform: translate(7px, -7px) rotate(220deg);
-  }
-  100% {
-    transform: translate(0, 0) rotate(360deg);
-  }
-}
-
-@keyframes icon-shake {
-  20% {
-    transform: rotate(-5deg);
-  }
-  40% {
-    transform: rotate(4deg);
-  }
-  60% {
-    transform: rotate(-3deg);
-  }
-  80% {
-    transform: rotate(2deg);
-  }
-}
-
-/* Footer "Pause animations" toggle (WCAG 2.2.2): freeze the interest-icon loops and hide the cursor spotlight and click ripples. */
-html[data-still] :is(.icon-eq, .icon-lift, .icon-wobble, .icon-blink) {
-  animation-play-state: paused !important;
-}
-
-html[data-still] :is(.paper-spot, .paper-ripple) {
-  display: none;
-}
-
-/* Line mask for the hero name; padding keeps glyph edges out of the clip. */
-.hero-line {
-  display: inline-block;
-  padding-block: 0.08em;
-  margin-block: -0.08em;
-  overflow: clip;
-  vertical-align: top;
-}
-
-.hero-line > span {
-  display: inline-block;
-}
-/* Scroll reveal. Hidden only when JS has added .js, so content stays visible without JS. */
-@media (prefers-reduced-motion: no-preference) {
-  html.js [data-reveal] {
-    --reveal-ease: cubic-bezier(0.22, 1, 0.36, 1);
-    opacity: 0;
-    transform: translateY(20px);
-    transition:
-      opacity 700ms var(--reveal-ease) calc(var(--i, 0) * 80ms),
-      transform 700ms var(--reveal-ease) calc(var(--i, 0) * 80ms);
-  }
-
-  html.js [data-reveal].is-visible {
-    opacity: 1;
-    transform: none;
+@keyframes settle {
+  from {
+    transform: scale(1.09);
   }
 }
