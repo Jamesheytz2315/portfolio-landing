@@ -6,8 +6,8 @@
   --color-coal: #141518;
   --color-bone: #f1efea;
   --color-ash: #a9aaae; /* muted text on night and coal, 7:1 or better */
-  --color-slate: #4b4c50; /* muted text on bone, 7:1 */
   --color-line: #303236;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
@@ -210,13 +210,24 @@
 
   .portrait {
     position: relative;
-    width: auto;
-    max-width: none;
+    width: calc(var(--photo-h) * 0.8);
     height: var(--photo-h);
-    aspect-ratio: 4 / 5;
     margin: 3.25rem auto 0;
     filter: grayscale(1) contrast(1.06) brightness(1.04);
     mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); /* hides the photo's straight sides */
+  }
+
+  /* The head positions are stacked. Adding their light (not layering it) keeps the crossfade solid. */
+  .portrait img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    mix-blend-mode: plus-lighter;
+  }
+
+  .portrait[data-paused] img {
+    transition: opacity 250ms linear;
   }
 
   .hero-shade {
@@ -256,6 +267,7 @@
       position: absolute;
       top: 0;
       right: max(3vw, calc(50vw - 38rem));
+      width: calc(var(--hero-h) * 1.08 * 0.8);
       height: calc(var(--hero-h) * 1.08);
       margin: 0;
     }
@@ -292,35 +304,235 @@
     }
   }
 
-  /* Project screenshots sit in a clipped frame; the image eases in as it scrolls into view (CSS only). */
-  .shot {
+  /* Certificates hang in a dark frame. The photo is enlarged a touch so its uneven edges fall outside the frame. */
+  .frame {
     display: block;
-    overflow: hidden;
-    background: var(--color-coal);
+    padding: clamp(0.5rem, 1vw, 0.875rem);
+    border-radius: 0.375rem;
+    background: linear-gradient(160deg, #2a2c31, #141518 55%);
+    box-shadow:
+      inset 0 0 0 1px #45474d,
+      0 2.5rem 4rem -1rem rgb(0 0 0 / 0.8);
   }
 
-  .shot img {
+  .frame > span {
+    display: block;
+    overflow: clip;
+  }
+
+  .frame img {
     display: block;
     width: 100%;
     height: auto;
-    transition: scale 700ms cubic-bezier(0.16, 1, 0.3, 1);
+    filter: brightness(1.06) contrast(1.04);
+    scale: 1.06;
+    transition: scale 900ms var(--ease-out);
   }
 
+  /*
+   * Project devices. The capture inside .screen is several screens tall; the motion block below scrolls it.
+   * Without scroll-driven animations or under reduced motion it simply shows the top of the page.
+   */
+  .rig {
+    position: relative;
+    display: block;
+    perspective: 1600px;
+    view-timeline: --rig;
+  }
+
+  .rig::before {
+    content: "";
+    position: absolute;
+    inset: -34% -22% -22%;
+    background: radial-gradient(50% 50%, rgb(158 167 180 / 0.46), rgb(158 167 180 / 0.2) 45%, rgb(158 167 180 / 0.05) 78%, transparent);
+    pointer-events: none;
+  }
+
+  .rig.has-phone {
+    padding: 0 7% 6% 0;
+  }
+
+  .laptop {
+    position: relative;
+    display: block;
+    transform-style: preserve-3d;
+  }
+
+  .lid {
+    display: block;
+    aspect-ratio: 16 / 10.2;
+    margin-inline: 5%;
+    padding: 1.3%;
+    border-radius: 1rem 1rem 0 0;
+    background: #17181b;
+    box-shadow:
+      inset 0 0 0 1px #45474d,
+      0 2.5rem 5rem -1rem rgb(0 0 0 / 0.75);
+    transform-origin: 50% 100%;
+  }
+
+  .screen {
+    display: block;
+    height: 100%;
+    overflow: clip;
+    border-radius: 0.25rem;
+    background: #26282c;
+    container-type: size;
+  }
+
+  .screen img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .base {
+    position: relative;
+    display: block;
+    aspect-ratio: 48 / 1;
+    border-radius: 0.125rem 0.125rem 1rem 1rem / 0.125rem 0.125rem 100% 100%;
+    background: linear-gradient(#63666d, #2b2d31 45%, #131417);
+    box-shadow: 0 1.5rem 2.5rem -0.5rem #000;
+  }
+
+  .base::after {
+    content: "";
+    position: absolute;
+    inset: 0 43% 55%;
+    border-radius: 0 0 0.5rem 0.5rem;
+    background: #1b1c1f;
+  }
+
+  .phone {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 21%;
+    aspect-ratio: 9 / 18.6;
+    padding: 0.35rem;
+    border-radius: clamp(0.875rem, 2vw, 1.75rem);
+    background: #0d0e10;
+    box-shadow:
+      inset 0 0 0 1px #5a5d64,
+      0 2rem 3.5rem -0.5rem #000;
+  }
+
+  .phone .screen {
+    border-radius: clamp(0.625rem, 1.7vw, 1.4rem);
+  }
+
+  .scene-title {
+    font-size: clamp(2.125rem, 3.6vw, 3.75rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+
+  .scene {
+    padding-top: 4.5rem;
+  }
+
+  .scene-grid {
+    display: grid;
+    gap: 2.75rem;
+  }
+
+  @media (width >= 64rem) {
+    .scene-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+      gap: clamp(2.5rem, 4vw, 5rem);
+      align-items: center;
+    }
+
+    .scene-text {
+      order: -1;
+    }
+  }
+
+  /* Thesis: accuracy next to the title, then the three app screens. */
   .thesis-figure {
-    font-size: clamp(5.25rem, 17.5vw, 18rem);
+    font-size: clamp(4.5rem, 10.5vw, 11rem);
     font-weight: 700;
-    line-height: 0.82;
-    letter-spacing: -0.06em;
-    margin-left: -0.05em;
-    font-variant-numeric: lining-nums;
+    line-height: 0.84;
+    letter-spacing: -0.055em;
+    margin-left: -0.04em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .thesis {
+    view-timeline: --thesis;
+  }
+
+  .fan {
+    display: flex;
+    gap: 1rem;
+    margin: 2rem -1.25rem 0;
+    padding-inline: 1.25rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1.25rem;
+    scrollbar-width: none;
+  }
+
+  .fan > li {
+    flex: 0 0 min(72vw, 20rem);
+    scroll-snap-align: start;
+  }
+
+  .tablet {
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: clip;
+    padding: 0.5rem;
+    border-radius: 1.125rem;
+    background: #17181b;
+    box-shadow:
+      inset 0 0 0 1px #45474d,
+      0 2.5rem 4rem -1rem rgb(0 0 0 / 0.8);
+  }
+
+  .tablet img {
+    width: 100%;
+    height: 100%;
+    border-radius: 0.7rem;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  @media (width >= 48rem) {
+    .fan {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(1.25rem, 2.5vw, 2.5rem);
+      margin: 3rem 0 0;
+      padding: 0;
+      overflow: visible;
+      perspective: 1800px;
+    }
+  }
+
+  /* Experience rows: the rule above each one is drawn in as it appears. */
+  .row {
+    position: relative;
+  }
+
+  .row::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: var(--color-line);
+    transform-origin: 0 50%;
   }
 
   .skill {
-    padding-block: 0.5625rem;
-    font-size: clamp(1.25rem, 2vw, 1.75rem);
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: 1.1875rem;
     font-weight: 500;
     line-height: 1.25;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
     text-align: left;
     text-decoration: underline transparent;
     text-decoration-thickness: 2px;
@@ -328,6 +540,28 @@
     transition:
       color 250ms ease,
       text-decoration-color 200ms ease;
+  }
+
+  .core-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    margin-top: 3.5rem;
+  }
+
+  @media (width >= 48rem) {
+    .core-stack {
+      justify-content: space-between;
+    }
+  }
+
+  .core-stack .skill {
+    font-size: clamp(2.5rem, 5.1vw, 5.75rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.04em;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.12em;
   }
 
   button.skill:hover {
@@ -362,17 +596,189 @@
   }
 
   @media (hover: hover) {
-    a.shot:hover img,
-    .group:hover .shot img {
-      scale: 1.015;
+    .group:hover .frame img {
+      scale: 1.1;
+    }
+
+    .rig .lid,
+    .rig .phone,
+    .tablet {
+      transition: translate 500ms var(--ease-out);
+    }
+
+    .rig:hover .phone {
+      translate: 0 -0.75rem;
+    }
+
+    .group:hover .tablet {
+      translate: 0 -0.5rem;
     }
   }
 
-  @supports (animation-timeline: view()) {
-    .shot-ease img {
-      animation: settle linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 45%;
+  /* One-shot reveals, switched on by useReveal in App.tsx. --i staggers neighbours. */
+  [data-reveal] {
+    --wait: calc(var(--i, 0) * 70ms);
+  }
+
+  [data-reveal=""] {
+    transition:
+      opacity 900ms var(--ease-out) var(--wait),
+      translate 900ms var(--ease-out) var(--wait);
+  }
+
+  [data-reveal=""]:not([data-in]) {
+    opacity: 0;
+    translate: 0 2.25rem;
+  }
+
+  [data-reveal="rise"] {
+    overflow: clip;
+    padding-bottom: 0.14em; /* room for descenders inside the mask */
+    margin-bottom: -0.14em;
+  }
+
+  [data-reveal="rise"] > span {
+    display: block;
+    transition: translate 1100ms var(--ease-out) var(--wait);
+  }
+
+  [data-reveal="rise"]:not([data-in]) > span {
+    translate: 0 115%;
+  }
+
+  [data-reveal="line"]::before {
+    transition: scale 1200ms var(--ease-out);
+  }
+
+  [data-reveal="line"] > * {
+    transition:
+      opacity 800ms var(--ease-out) 120ms,
+      translate 800ms var(--ease-out) 120ms;
+  }
+
+  [data-reveal="line"]:not([data-in])::before {
+    scale: 0 1;
+  }
+
+  [data-reveal="line"]:not([data-in]) > * {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+
+  /* Scroll-linked motion: it only moves while the visitor scrolls, so it needs no pause control. */
+  @supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%) {
+    .screen img {
+      animation: browse linear both;
+      animation-timeline: --rig;
+      animation-range: cover 46% cover 92%;
+    }
+
+    .lid {
+      animation: open-lid linear both;
+      animation-timeline: --rig;
+      animation-range: entry 0% cover 38%;
+    }
+
+    .phone {
+      animation: slide-phone linear both;
+      animation-timeline: --rig;
+      animation-range: entry 20% cover 45%;
+    }
+
+    .fill-text {
+      view-timeline: --fill;
+    }
+
+    .fill-text > span {
+      animation: ink linear both;
+      animation-timeline: --fill;
+      animation-range: cover calc(18% + 32% * var(--i) / var(--n)) cover calc(24% + 32% * var(--i) / var(--n));
+    }
+
+    @media (width >= 48rem) {
+      .fan > li {
+        animation: deal linear both;
+        animation-timeline: --thesis;
+        animation-range: cover 30% cover 58%;
+      }
+
+      .fan > li:first-child {
+        --from: 62%;
+        --turn: 24deg;
+      }
+
+      .fan > li:last-child {
+        --from: -62%;
+        --turn: -24deg;
+      }
+
+      .fan > li:nth-child(2) {
+        position: relative;
+        z-index: 1;
+      }
+    }
+
+    /*
+     * Large screens: each client site pins while its pages scroll, then the next one slides over it.
+     * --hold is how long the pages scroll for; a scene that gets covered stays pinned one more screen.
+     */
+    @media (width >= 64rem) and (height >= 40rem) {
+      .scene {
+        --hold: 90svh;
+        view-timeline: --scene;
+        height: calc(100svh + var(--hold));
+        padding-top: 0;
+      }
+
+      .scene:not(:last-child) {
+        height: calc(200svh + var(--hold));
+      }
+
+      .scene + .scene {
+        margin-top: -100svh;
+      }
+
+      .scene-pin {
+        position: sticky;
+        top: 0;
+        display: grid;
+        align-items: center;
+        height: 100svh;
+        padding-top: 3.5rem;
+        overflow: clip;
+        background: var(--color-night);
+      }
+
+      .scene + .scene .scene-pin {
+        box-shadow:
+          0 -1px var(--color-line),
+          0 -4rem 6rem rgb(0 0 0 / 0.6);
+      }
+
+      .scene .screen img {
+        animation-timeline: --scene;
+        animation-range: contain 0% contain 100%;
+      }
+
+      .scene:not(:last-child) .screen img {
+        animation-range: contain 0% contain 48%;
+      }
+
+      .scene .lid {
+        animation-timeline: --scene;
+        animation-range: entry 25% entry 100%;
+      }
+
+      .scene .phone {
+        animation-timeline: --scene;
+        animation-range: entry 45% entry 115%;
+      }
+
+      .scene:not(:last-child) .scene-grid {
+        animation: recede linear both;
+        animation-timeline: --scene;
+        animation-range: contain 50% contain 100%;
+      }
     }
   }
 }
@@ -401,8 +807,44 @@
   }
 }
 
-@keyframes settle {
+@keyframes browse {
   from {
-    transform: scale(1.09);
+    transform: none;
+  }
+
+  to {
+    transform: translateY(calc(-100% + 100cqh));
+  }
+}
+
+@keyframes open-lid {
+  from {
+    transform: rotateX(-72deg);
+  }
+}
+
+@keyframes slide-phone {
+  from {
+    transform: translateY(55%) rotate(7deg);
+    opacity: 0;
+  }
+}
+
+@keyframes deal {
+  from {
+    transform: translateX(var(--from, 0)) rotateY(var(--turn, 0deg)) scale(0.86);
+  }
+}
+
+@keyframes recede {
+  to {
+    transform: scale(0.92);
+    opacity: 0.2;
+  }
+}
+
+@keyframes ink {
+  from {
+    color: #7d7f84;
   }
 }

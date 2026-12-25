@@ -1,27 +1,24 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Portrait from "./Portrait";
 import Smoke from "./Smoke";
 import {
   aboutFacts,
+  aboutLead,
   certifications,
   diploma,
   interests,
   ojtCertificate,
   ojtGroups,
   ojtStack,
-  ongoingIntro,
-  ongoingProjects,
   profile,
   skillUse,
   skills,
   thesis,
   thesisStack,
-  webProjects,
-  webProjectsIntro,
-  webStack,
   type Certificate,
-  type WebProject,
 } from "./content";
+import { CountUp, ExternalLink, Title } from "./ui";
+import { ClientWork, SoloDemos } from "./Work";
 
 /* Each id matches a section; sections marked data-nav count towards that link. */
 const navLinks = [
@@ -62,13 +59,29 @@ function useScrollState() {
   return { active, scrolled, top };
 }
 
-function ExternalLink({ href, children, className = "link" }: { href: string; children: ReactNode; className?: string }) {
-  return (
-    <a className={className} href={href} rel="noreferrer" target="_blank">
-      {children}
-      <span className="sr-only"> (opens in new tab)</span>
-    </a>
-  );
+/* Reveals each [data-reveal] element once as it scrolls into view (styles in index.css, off under reduced motion). */
+function useReveal() {
+  useEffect(() => {
+    const elements = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    const show = (element: Element) => element.setAttribute("data-in", "");
+    if (!("IntersectionObserver" in window)) {
+      elements.forEach(show);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          // Also reveal anything already scrolled past, so a jump down the page never leaves gaps above.
+          if (!entry.isIntersecting && entry.boundingClientRect.top > 0) continue;
+          show(entry.target);
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: "0px 0px -10% 0px" },
+    );
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
 }
 
 function Header({ active, scrolled }: { active: string; scrolled: boolean }) {
@@ -129,14 +142,14 @@ function Header({ active, scrolled }: { active: string; scrolled: boolean }) {
   );
 }
 
-/* Stops the smoke (WCAG 2.2.2). Hidden under reduced motion, where the smoke is already still. */
+/* Stops the smoke and the head turning (WCAG 2.2.2). Hidden under reduced motion, where both are already still. */
 function PauseButton({ paused, onToggle }: { paused: boolean; onToggle: () => void }) {
   return (
     <button
-      aria-label={paused ? "Play background motion" : "Pause background motion"}
+      aria-label={paused ? "Play motion" : "Pause motion"}
       className="inline-flex size-11 items-center justify-center text-ash transition-colors hover:text-bone motion-reduce:hidden"
       onClick={onToggle}
-      title={paused ? "Play background motion" : "Pause background motion"}
+      title={paused ? "Play motion" : "Pause motion"}
       type="button"
     >
       <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 18 18" width="18">
@@ -198,91 +211,76 @@ function Lightbox({
 function CertificateButton({ cert, className = "" }: { cert: Certificate; className?: string }) {
   return (
     <Lightbox caption={cert.caption} className={"block " + className} image={cert} title={cert.title}>
-      <span className="shot">
-        <img alt="" decoding="async" height={cert.height} loading="lazy" src={cert.src} width={cert.width} />
+      <span className="frame">
+        <span>
+          <img alt="" decoding="async" height={cert.height} loading="lazy" src={cert.src} width={cert.width} />
+        </span>
       </span>
-      <span className="link mt-1">{cert.linkLabel}</span>
+      <span className="link mt-3">{cert.linkLabel}</span>
     </Lightbox>
   );
 }
 
-function Shot({ image, sizes = "" }: { image: WebProject["images"][number]; sizes?: string }) {
-  return (
-    <span className={"shot shot-ease " + sizes}>
-      <img alt={image.alt} className="aspect-[16/10] object-cover object-top" decoding="async" height={750} loading="lazy" src={image.src} width={1200} />
-    </span>
-  );
-}
-
-function ProjectText({ site }: { site: WebProject }) {
-  return (
-    <>
-      <h3 className="subtitle">{site.title}</h3>
-      <p className="mt-2 text-ash">
-        {site.place}
-        {site.status && <span className="block text-bone">{site.status}</span>}
-      </p>
-      <p className="mt-5 max-w-[60ch]">{site.summary}</p>
-      {site.features && <p className="mt-4 max-w-[60ch] text-ash">Features: {site.features.join(", ")}.</p>}
-      {site.stack && <p className="mt-4 max-w-[60ch] text-ash">Built with {site.stack.join(", ")}.</p>}
-      <p className="mt-4">
-        <ExternalLink href={site.url}>{site.linkLabel ?? "Visit site"}</ExternalLink>
-      </p>
-    </>
-  );
-}
-
-/* Skills as large type. Pick a project to fade unrelated skills, or a skill to see where it was used. */
+/* The core stack in large type, everything else grouped below. Pick a project to fade unrelated skills, or a skill to see where it was used. */
 function SkillExplorer() {
   const [filter, setFilter] = useState("");
   const [picked, setPicked] = useState("");
   const usedIn = (skill: string) => skillUse.filter((p) => p.items.includes(skill)).map((p) => p.label);
   const active = skillUse.find((p) => p.label === filter);
+  const [core, ...groups] = skills;
+
+  const renderSkill = (item: string) => {
+    const look = "skill" + (active && !active.items.includes(item) ? " is-dim" : "");
+    return usedIn(item).length ? (
+      <button aria-pressed={picked === item} className={look} onClick={() => setPicked(picked === item ? "" : item)} type="button">
+        {item}
+      </button>
+    ) : (
+      <span className={look}>{item}</span>
+    );
+  };
 
   return (
     <>
-      <div aria-label="Show skills from" className="mt-8 flex flex-wrap gap-x-2 gap-y-2" role="group">
-        {["", ...skillUse.map((p) => p.label)].map((label) => (
-          <button
-            aria-pressed={filter === label}
-            className="min-h-11 px-4 font-medium ring-1 ring-inset ring-[#55575c] transition-colors hover:ring-bone aria-pressed:bg-bone aria-pressed:text-night aria-pressed:ring-bone"
-            key={label || "all"}
-            onClick={() => setFilter(label)}
-            type="button"
-          >
-            {label || "All skills"}
-          </button>
-        ))}
+      <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+        <div aria-label="Show skills from" className="flex flex-wrap gap-2" role="group">
+          {["", ...skillUse.map((p) => p.label)].map((label) => (
+            <button
+              aria-pressed={filter === label}
+              className="min-h-11 px-4 font-medium ring-1 ring-inset ring-[#55575c] transition-colors hover:ring-bone aria-pressed:bg-bone aria-pressed:text-night aria-pressed:ring-bone"
+              key={label || "all"}
+              onClick={() => setFilter(label)}
+              type="button"
+            >
+              {label || "All skills"}
+            </button>
+          ))}
+        </div>
+        <p aria-live="polite" className="min-h-[1.6em] text-ash">
+          {picked && (
+            <>
+              <span className="text-bone">{picked}</span> used in {usedIn(picked).join(", ")}
+            </>
+          )}
+        </p>
       </div>
-      <div className="mt-12 md:mt-16">
-        {skills.map((group) => (
-          <div className="grid gap-2 border-t border-line py-6 md:grid-cols-12 md:gap-8 md:py-7" key={group.label}>
-            <h3 className="text-ash md:col-span-3 md:pt-2.5">{group.label}</h3>
-            <div className="md:col-span-9">
-              <ul className="flex flex-wrap gap-x-7 md:gap-x-9">
-                {group.items.map((item) => {
-                  const look = "skill" + (active && !active.items.includes(item) ? " is-dim" : "");
-                  return (
-                    <li key={item}>
-                      {usedIn(item).length ? (
-                        <button aria-pressed={picked === item} className={look} onClick={() => setPicked(picked === item ? "" : item)} type="button">
-                          {item}
-                        </button>
-                      ) : (
-                        <span className={look + " inline-block"}>{item}</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              <p aria-live="polite" className="text-ash">
-                {group.items.includes(picked) && (
-                  <span className="mt-2 block">
-                    <span className="text-bone">{picked}</span> used in {usedIn(picked).join(", ")}
-                  </span>
-                )}
-              </p>
-            </div>
+      <h3 className="sr-only">{core.label}</h3>
+      <ul className="core-stack">
+        {core.items.map((item, index) => (
+          <li data-reveal="rise" key={item} style={{ "--i": index } as CSSProperties}>
+            <span>{renderSkill(item)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-14 grid gap-x-6 gap-y-12 min-[340px]:grid-cols-2 md:mt-20 md:grid-cols-3 lg:grid-cols-5">
+        {groups.map((group, index) => (
+          <div data-reveal="" key={group.label} style={{ "--i": index } as CSSProperties}>
+            <h3 className="border-b border-line pb-3 text-ash">{group.label}</h3>
+            <ul className="mt-2">
+              {group.items.map((item) => (
+                <li key={item}>{renderSkill(item)}</li>
+              ))}
+            </ul>
           </div>
         ))}
       </div>
@@ -290,11 +288,25 @@ function SkillExplorer() {
   );
 }
 
+/* A paragraph whose words brighten in reading order as it scrolls up the screen. */
+function FillText({ text, className }: { text: string; className: string }) {
+  const words = text.split(" ");
+  return (
+    <p className={"fill-text " + className} style={{ "--n": words.length } as CSSProperties}>
+      {words.map((word, index) => (
+        <Fragment key={index}>
+          <span style={{ "--i": index } as CSSProperties}>{word}</span>{" "}
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
 export default function App() {
   const { active, scrolled, top } = useScrollState();
   const [paused, setPaused] = useState(false);
   const togglePaused = () => setPaused((p) => !p);
-  const [picklers, twc] = webProjects;
+  useReveal();
 
   return (
     <div className="relative overflow-x-clip" id="top">
@@ -307,7 +319,7 @@ export default function App() {
       <main className="focus:outline-none" id="main" tabIndex={-1}>
         <section aria-label="Introduction" className="hero" data-nav="">
           <Smoke light={[0.645, 0.3]} narrowLight={[0.5, 0.26]} paused={paused} />
-          <Portrait name={profile.name} />
+          <Portrait name={profile.name} paused={paused} />
           <div aria-hidden="true" className="hero-shade" />
           <div className="hero-copy shell">
             <h1 className="hero-name">
@@ -333,134 +345,86 @@ export default function App() {
           </div>
         </section>
 
-        <section aria-labelledby="projects-heading" className="shell pt-20 md:pt-32" data-nav="projects" id="projects">
-          <div className="grid gap-6 md:grid-cols-12 md:items-end md:gap-8">
-            <h2 className="title md:col-span-6" id="projects-heading">Live client work</h2>
-            <div className="max-w-[60ch] text-ash md:col-span-6 lg:col-span-5 lg:col-start-8">
-              <p>{webProjectsIntro}</p>
-              <p className="mt-3">Built with {webStack.join(", ")}.</p>
-            </div>
-          </div>
+        <ClientWork />
+        <SoloDemos />
 
-          <article className="mt-10 md:mt-14">
-            <a aria-hidden="true" className="shot shot-ease" href={picklers.url} rel="noreferrer" tabIndex={-1} target="_blank">
-              <img alt="" className="aspect-[16/10] object-cover object-top lg:aspect-[2/1]" decoding="async" height={1200} loading="lazy" src={picklers.images[0].src} width={1920} />
-            </a>
-            <div className="mt-8 grid gap-10 md:mt-10 md:grid-cols-12 md:gap-8">
-              <div className="md:col-span-5">
-                <ProjectText site={picklers} />
-              </div>
-              <div className="md:col-span-7 lg:col-span-6 lg:col-start-7">
-                <Shot image={picklers.images[1]} />
-              </div>
-            </div>
-          </article>
-
-          <article className="mt-24 grid gap-8 md:mt-36 md:grid-cols-12 md:items-end">
-            <div className="md:col-span-8">
-              <Shot image={twc.images[0]} />
-            </div>
-            <div className="hidden md:col-span-4 md:block">
-              <Shot image={twc.images[1]} />
-            </div>
-            <div className="md:col-span-8 lg:col-span-6">
-              <ProjectText site={twc} />
-            </div>
-          </article>
-        </section>
-
-        <section aria-labelledby="demos-heading" className="shell pb-24 pt-28 md:pb-36 md:pt-44" data-nav="projects">
-          <div className="grid gap-6 md:grid-cols-12 md:items-end md:gap-8">
-            <h2 className="title md:col-span-6" id="demos-heading">Building solo now</h2>
-            <p className="max-w-[60ch] text-ash md:col-span-6 lg:col-span-5 lg:col-start-8">{ongoingIntro}</p>
-          </div>
-          <div className="mt-10 grid gap-16 md:mt-14 md:grid-cols-2 md:gap-8">
-            {ongoingProjects.map((site) => (
-              <article key={site.title}>
-                <Shot image={site.images[0]} />
-                <div className="mt-7">
-                  <ProjectText site={site} />
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section aria-labelledby="thesis-heading" className="bg-bone text-night" data-nav="projects" id="thesis">
-          <div className="shell py-20 md:py-32">
-            <p>
-              <span className="thesis-figure block">{thesis.accuracy}</span>
-              <span className="mt-6 block text-xl md:text-2xl">test accuracy, with a macro AUC-ROC {thesis.auc}</span>
-            </p>
-            <div className="mt-16 grid gap-10 md:mt-24 md:grid-cols-12 md:gap-8">
-              <div className="md:col-span-5">
-                <h2 className="subtitle" id="thesis-heading">{thesis.heading}</h2>
-                <p className="mt-5 max-w-[60ch] text-slate">Undergraduate thesis: {thesis.title}.</p>
+        <section aria-labelledby="thesis-heading" className="thesis" data-nav="projects" id="thesis">
+          <div className="shell py-24 md:py-36">
+            <Title className="max-w-[23ch]" id="thesis-heading">{thesis.heading}</Title>
+            <div className="mt-10 grid gap-12 md:mt-14 lg:grid-cols-12 lg:gap-8">
+              <div className="lg:col-span-6" data-reveal="">
+                <p className="max-w-[60ch] text-ash">Undergraduate thesis: {thesis.title}.</p>
                 <p className="mt-4 max-w-[60ch]">{thesis.body}</p>
-                <p className="mt-4 max-w-[60ch] text-slate">Built with {thesisStack.join(", ")}.</p>
+                <p className="mt-4 max-w-[60ch]">{thesis.summary}</p>
+                <p className="mt-4 max-w-[60ch] text-ash">Built with {thesisStack.join(", ")}.</p>
                 {/* TODO: add GitHub or report link when available. */}
               </div>
-              <div className="md:col-span-7 lg:col-span-6 lg:col-start-7">
-                <p className="max-w-[60ch]">{thesis.summary}</p>
-                <ul className="mt-6 grid grid-cols-3 gap-3 sm:gap-5">
-                  {thesis.shots.map((shot) => (
-                    <li key={shot.label}>
-                      <Lightbox caption={shot.caption} className="block w-full" image={shot.image} title={shot.label}>
-                        <span className="shot">
-                          <img alt="" className="aspect-[3/4] object-cover object-top" decoding="async" height={shot.image.height} loading="lazy" src={shot.image.src} width={shot.image.width} />
-                        </span>
-                        <span className="link mt-1 max-w-full text-[0.75rem] sm:text-[0.8125rem] lg:text-base">
-                          {shot.label}
-                          <span className="sr-only"> screenshot, opens full size</span>
-                        </span>
-                      </Lightbox>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <p className="lg:col-span-6 lg:justify-self-end">
+                <CountUp className="thesis-figure block" value={thesis.accuracy} />
+                <span className="mt-4 block text-xl text-ash">test accuracy, with a macro AUC-ROC {thesis.auc}</span>
+              </p>
             </div>
+            <ul className="fan">
+              {thesis.shots.map((shot) => (
+                <li key={shot.label}>
+                  <Lightbox caption={shot.caption} className="block w-full" image={shot.image} title={shot.label}>
+                    <span className="tablet">
+                      <img alt="" decoding="async" height={shot.image.height} loading="lazy" src={shot.image.src} width={shot.image.width} />
+                    </span>
+                    <span className="link mt-3">
+                      {shot.label}
+                      <span className="sr-only"> screenshot, opens full size</span>
+                    </span>
+                  </Lightbox>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        <section aria-labelledby="experience-heading" className="shell py-24 md:py-36" data-nav="experience" id="experience">
-          <div className="grid gap-10 md:grid-cols-12 md:gap-8">
-            <div className="md:col-span-8">
-              <h2 className="title" id="experience-heading">300 hours on a Construction ERP</h2>
-              <p className="mt-7 text-xl">Full Stack Developer, OJT at <span className="whitespace-nowrap">ITECH-RAR</span> Solutions, Inc.</p>
-              <p className="mt-1 text-ash">Mar 5 to Jun 22, 2026</p>
-              <p className="mt-6 max-w-[60ch]">
-                Worked across the full stack of a Construction ERP system developed for a business client.
-              </p>
-              <p className="mt-4 max-w-[60ch] text-ash">Built with {ojtStack.join(", ")}.</p>
+        <section aria-labelledby="experience-heading" className="shell pb-24 md:pb-36" data-nav="experience" id="experience">
+          <div className="grid gap-14 lg:grid-cols-12 lg:gap-8">
+            <div className="lg:sticky lg:top-24 lg:col-span-6 lg:self-start">
+              <Title id="experience-heading">300 hours on a Construction ERP</Title>
+              <div data-reveal="">
+                <p className="mt-7 text-xl">Full Stack Developer, OJT at <span className="whitespace-nowrap">ITECH-RAR</span> Solutions, Inc.</p>
+                <p className="mt-1 text-ash">Mar 5 to Jun 22, 2026</p>
+                <p className="mt-6 max-w-[52ch]">
+                  Worked across the full stack of a Construction ERP system developed for a business client.
+                </p>
+                <p className="mt-4 max-w-[52ch] text-ash">Built with {ojtStack.join(", ")}.</p>
+                <CertificateButton cert={ojtCertificate} className="mt-8 w-full max-w-[16rem]" />
+              </div>
             </div>
-            <CertificateButton cert={ojtCertificate} className="w-full max-w-[20rem] md:col-span-4 md:max-w-none lg:col-span-3 lg:col-start-10" />
+            <div className="lg:col-span-5 lg:col-start-8">
+              {ojtGroups.map((group) => (
+                <div className="mt-16 first:mt-0 md:mt-20" key={group.heading}>
+                  <h3 className="subtitle" data-reveal="">{group.heading}</h3>
+                  <dl className="mt-6">
+                    {group.rows.map(([title, text]) => (
+                      <div className="row py-6" data-reveal="line" key={title}>
+                        <dt className="text-xl font-semibold leading-snug tracking-[-0.01em]">{title}</dt>
+                        <dd className="mt-2 max-w-[62ch] text-ash">{text}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </div>
           </div>
-          {ojtGroups.map((group) => (
-            <div className="mt-16 md:mt-24" key={group.heading}>
-              <h3 className="subtitle">{group.heading}</h3>
-              <dl className="mt-6">
-                {group.rows.map(([title, text]) => (
-                  <div className="grid gap-2 border-t border-line py-6 md:grid-cols-12 md:gap-8 md:py-7" key={title}>
-                    <dt className="text-xl font-semibold leading-snug tracking-[-0.01em] md:col-span-4">{title}</dt>
-                    <dd className="max-w-[65ch] text-ash md:col-span-8">{text}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ))}
         </section>
 
         <section aria-labelledby="skills-heading" className="bg-coal" data-nav="skills" id="skills">
           <div className="shell py-24 md:py-32">
-            <h2 className="title" id="skills-heading">Technical skills</h2>
-            <p className="mt-5 max-w-[60ch] text-ash">Pick a project to see what it used, or a skill to see where I used it.</p>
+            <Title id="skills-heading">Technical skills</Title>
+            <p className="mt-5 max-w-[60ch] text-ash" data-reveal="">Pick a project to see what it used, or a skill to see where I used it.</p>
             <SkillExplorer />
           </div>
         </section>
 
         <section aria-labelledby="education-heading" className="shell py-24 md:py-36" data-nav="education" id="education">
-          <h2 className="title max-w-[14ch]" id="education-heading">Bachelor of Science in Computer Science</h2>
-          <div className="mt-12 grid gap-12 md:mt-16 md:grid-cols-12 md:gap-8">
+          <Title className="max-w-[20ch]" id="education-heading">Bachelor of Science in Computer Science</Title>
+          <div className="mt-12 grid gap-12 md:mt-16 md:grid-cols-12 md:gap-8" data-reveal="">
             <CertificateButton cert={diploma} className="w-full md:col-span-5" />
             <div className="md:col-span-7 lg:col-span-6 lg:col-start-7">
               <div className="flex items-center gap-4">
@@ -502,14 +466,12 @@ export default function App() {
         </section>
 
         <section aria-labelledby="about-heading" className="shell pb-24 md:pb-36" data-nav="about" id="about">
-          <h2 className="title" id="about-heading">About</h2>
-          <p className="mt-8 max-w-[46ch] text-[clamp(1.375rem,2.5vw,2.25rem)] font-medium leading-[1.3] tracking-[-0.015em]">
-            I&apos;m a Computer Science graduate from the University of San Carlos. I build web
-            applications end to end: Laravel and Vue.js during my 300-hour internship, and Next.js
-            with PostgreSQL on two live court-booking sites. My focus is full-stack web development.
-            I use AI coding tools in my daily workflow.
-          </p>
-          <div className="mt-16 grid gap-14 md:mt-20 md:grid-cols-12 md:gap-8">
+          <Title id="about-heading">About</Title>
+          <FillText
+            className="mt-8 text-[clamp(1.5rem,3.5vw,3.5rem)] font-medium leading-[1.22] tracking-[-0.025em] md:mt-12"
+            text={aboutLead}
+          />
+          <div className="mt-16 grid gap-14 md:mt-20 md:grid-cols-12 md:gap-8" data-reveal="">
             <dl className="grid grid-cols-1 content-start gap-6 min-[420px]:grid-cols-2 md:col-span-5 md:grid-cols-1 lg:grid-cols-2">
               {aboutFacts.map(([term, value]) => (
                 <div key={term}>
@@ -537,7 +499,9 @@ export default function App() {
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-40 bg-linear-to-b from-night to-transparent" />
           <div className="shell relative flex grow flex-col justify-between gap-20 pb-8 pt-28 md:pt-36">
             <div>
-              <h2 className="text-[clamp(4rem,15vw,14rem)] font-bold leading-[0.88] tracking-[-0.045em]" id="contact-heading">Say hello.</h2>
+              <h2 className="text-[clamp(4rem,15vw,14rem)] font-bold leading-[0.88] tracking-[-0.045em]" data-reveal="rise" id="contact-heading">
+                <span>Say hello.</span>
+              </h2>
               <a className="link mt-8 text-[clamp(1.125rem,2.4vw,2rem)]" href={`mailto:${profile.email}`}>
                 {profile.email}
               </a>

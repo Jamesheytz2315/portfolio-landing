@@ -106,6 +106,9 @@ export const thesis = {
   ],
 };
 
+/* A long page capture. The device screens scroll it; its first screenful is what still views show. */
+export type Capture = { src: string; width: number; height: number; alt: string };
+
 export type WebProject = {
   title: string;
   place: string;
@@ -115,7 +118,8 @@ export type WebProject = {
   stack?: string[];
   status?: string;
   linkLabel?: string;
-  images: { src: string; alt: string }[];
+  desktop: Capture;
+  phone?: Capture;
 };
 
 export const webProjectsIntro = "Co-developed two live venue websites using a shared booking platform, contributing to both frontend and backend development.";
@@ -129,10 +133,8 @@ export const webProjects: WebProject[] = [
     url: "https://picklersridge.com",
     summary: "Court-booking website for an indoor pickleball venue with four courts and a café. Players pick court-hours on a live schedule and pay by QR Ph. Staff run bookings, payment checks, the calendar and reports from an admin console.",
     features: ["Live court schedule", "QR Ph payments", "Admin console", "Open Play rotation board", "Desk store", "3+1 hour offers"],
-    images: [
-      { src: "/images/projects/picklers-ridge-home-wide.webp", alt: "Picklers Ridge home page with the venue hero and Book a court button" },
-      { src: "/images/projects/picklers-ridge-booking.jpg", alt: "Picklers Ridge booking page showing the four-court schedule grid" },
-    ],
+    desktop: { src: "/images/projects/picklers-ridge-desktop.webp", width: 1440, height: 2638, alt: "Picklers Ridge home page with the venue hero, Open Play sessions and court layout" },
+    phone: { src: "/images/projects/picklers-ridge-phone.webp", width: 600, height: 1906, alt: "Picklers Ridge booking page on a phone, with open court-hours and prices" },
   },
   {
     title: "TWC Pickleball Court",
@@ -140,10 +142,8 @@ export const webProjects: WebProject[] = [
     url: "https://twcpickleballcourt.com",
     summary: "Court-booking website for an open-air venue with three LED-lit courts. Same booking and payment flow, plus rain handling: staff mark lost hours and players get vouchers to rebook.",
     features: ["Live court schedule", "QR Ph payments", "Rain vouchers", "Open Play and tournaments", "Admin console"],
-    images: [
-      { src: "/images/projects/twc-home-wide.webp", alt: "TWC Pickleball Court home page with the venue hero and booking buttons" },
-      { src: "/images/projects/twc-booking.jpg", alt: "TWC Pickleball Court booking page showing the three-court schedule grid" },
-    ],
+    desktop: { src: "/images/projects/twc-desktop.webp", width: 1440, height: 2186, alt: "TWC Pickleball Court home page with the venue hero, facilities and opening hours" },
+    phone: { src: "/images/projects/twc-phone.webp", width: 600, height: 1958, alt: "TWC Pickleball Court booking page on a phone, with open and booked court-hours" },
   },
 ];
 
@@ -158,10 +158,7 @@ export const ongoingProjects: WebProject[] = [
     linkLabel: "View demo",
     summary: "Front-end demo with a photo hero, services, a five-step eye-exam booking form and a staff page for bookings and messages. Booking rules live in one module covered by 16 unit tests.",
     stack: ["React", "TypeScript", "Vite", "Tailwind CSS", "Vitest", "Vercel"],
-    images: [
-      { src: "/images/projects/nadine-optical-home.jpg", alt: "Nadine Optical demo home page with a clinic photo, the headline Expert eye care, within your budget, and a Schedule an Eye Exam card" },
-      { src: "/images/projects/nadine-optical-booking.jpg", alt: "Nadine Optical demo booking section with five steps and a choice of eye exams and fittings" },
-    ],
+    desktop: { src: "/images/projects/nadine-optical-desktop.webp", width: 1280, height: 2276, alt: "Nadine Optical demo home page with a clinic photo, the headline Expert eye care, within your budget, and a wall of frames" },
   },
   {
     title: "Chocolate Cakes by Nicole",
@@ -171,10 +168,7 @@ export const ongoingProjects: WebProject[] = [
     linkLabel: "View demo",
     summary: "One-page site with the signature cake, the menu, the bakery's SunStar Best of Cebu awards, how to order and a branch list with call and text buttons. Every fact on the page cites its source.",
     stack: ["JavaScript", "Vite", "CSS", "Schema.org", "Vercel"],
-    images: [
-      { src: "/images/projects/chocolate-cakes-home.jpg", alt: "Chocolate Cakes by Nicole demo home page with the bakery name over a dark chocolate cake photo" },
-      { src: "/images/projects/chocolate-cakes-branches.jpg", alt: "Chocolate Cakes by Nicole demo branch list, 10 branches across Cebu, with call buttons" },
-    ],
+    desktop: { src: "/images/projects/chocolate-cakes-desktop.webp", width: 1280, height: 2542, alt: "Chocolate Cakes by Nicole demo home page with the bakery name over a dark chocolate cake photo, then the signature cake" },
   },
 ];
 
@@ -202,6 +196,9 @@ export const certifications: { title: string; year: string; proof?: Certificate 
   { title: "DataCamp: Associate Data Analyst", year: "2024", proof: datacampCertificate },
   { title: "PhilNITS: Half passer", year: "2025", proof: philnitsPassers },
 ];
+
+export const aboutLead =
+  "I'm a Computer Science graduate from the University of San Carlos. I build web applications end to end: Laravel and Vue.js during my 300-hour internship, and Next.js with PostgreSQL on two live court-booking sites. My focus is full-stack web development. I use AI coding tools in my daily workflow.";
 
 export const aboutFacts = [
   ["Based in", profile.location],
