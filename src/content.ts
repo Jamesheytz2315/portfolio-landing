@@ -6,24 +6,24 @@ export const profile = {
   email: "Jamesgarcia862@gmail.com",
   location: "Cebu City, Philippines",
   github: "https://github.com/Jamesheytz2315",
-  linkedin: "", // TODO: paste your LinkedIn URL here. It stays hidden while empty.
+  linkedin: "https://www.linkedin.com/in/james-matthew-garcia-b189b5379/",
   resume: "", // TODO: owner is finishing the resume. Set to "/resume/James-Garcia-Resume.pdf" when the final PDF is in public/resume/. Links stay hidden while empty.
 };
 
 export const skills = [
-  { label: "Core stack", items: ["Laravel", "PHP", "Vue.js", "MySQL", "Docker"], strong: true },
-  { label: "Languages", items: ["JavaScript", "TypeScript", "Python", "Java", "C"], strong: false },
-  { label: "Web", items: ["React", "Next.js", "Tailwind CSS", "HTML", "CSS", "REST API development", "Streamlit"], strong: false },
-  { label: "Data and auth", items: ["PostgreSQL", "Prisma", "Eloquent ORM", "NextAuth"], strong: false },
-  { label: "Machine learning", items: ["Scikit-learn", "Pandas", "NumPy", "Matplotlib", "Seaborn", "K-Means clustering", "Logistic regression"], strong: false },
-  { label: "Tools", items: ["Git", "GitHub", "GitLab", "Nginx", "Railway", "Vercel", "Jupyter Notebook", "Claude AI"], strong: false },
+  { label: "Core stack", items: ["Laravel", "PHP", "Vue.js", "MySQL", "Docker"] },
+  { label: "Languages", items: ["JavaScript", "TypeScript", "Python", "Java", "C"] },
+  { label: "Web", items: ["React", "Next.js", "Tailwind CSS", "HTML", "CSS", "REST API development", "Streamlit"] },
+  { label: "Data and auth", items: ["PostgreSQL", "Prisma", "Eloquent ORM", "NextAuth"] },
+  { label: "Machine learning", items: ["Scikit-learn", "Pandas", "NumPy", "Matplotlib", "Seaborn", "K-Means clustering", "Logistic regression"] },
+  { label: "Tools", items: ["Git", "GitHub", "GitLab", "Nginx", "Railway", "Vercel", "Jupyter Notebook", "Claude AI"] },
 ];
 
 export const thesisStack = ["Python", "Pandas", "NumPy", "Scikit-learn", "Matplotlib", "Seaborn", "Streamlit", "Jupyter Notebook", "GitHub"];
 
 export const ojtStack = ["Laravel", "PHP", "Vue.js", "MySQL", "Docker", "JavaScript", "Tailwind CSS", "REST API development", "Eloquent ORM", "Git", "GitLab", "Nginx", "Claude AI"];
 
-/* Where each skill was used, for the Skills filter. Skills missing here render as plain, unclickable pills. */
+/* Where each skill was used, for the Skills filter. Skills missing here render as plain text, not buttons. */
 export const skillUse = [
   { label: "OJT, Construction ERP", items: ojtStack },
   { label: "Client websites", items: ["Next.js", "React", "TypeScript", "Tailwind CSS", "PostgreSQL", "Prisma", "NextAuth", "Git", "GitHub", "Railway"] },

@@ -147,7 +147,7 @@ function PauseButton({ paused, onToggle }: { paused: boolean; onToggle: () => vo
   return (
     <button
       aria-label={paused ? "Play motion" : "Pause motion"}
-      className="inline-flex size-11 items-center justify-center text-ash transition-colors hover:text-bone motion-reduce:hidden"
+      className="-ml-2 -mr-3 inline-flex size-11 items-center justify-center text-ash sm:mx-0 transition-colors hover:text-bone motion-reduce:hidden"
       onClick={onToggle}
       title={paused ? "Play motion" : "Pause motion"}
       type="button"
@@ -221,7 +221,10 @@ function CertificateButton({ cert, className = "" }: { cert: Certificate; classN
   );
 }
 
-/* The core stack in large type, everything else grouped below. Pick a project to fade unrelated skills, or a skill to see where it was used. */
+/*
+ * The core stack in large type, everything else grouped below. Pick a project to fade unrelated skills, or a skill to see
+ * where it was used. Below 64rem the lists are taller than the screen, so that answer sticks under the header.
+ */
 function SkillExplorer() {
   const [filter, setFilter] = useState("");
   const [picked, setPicked] = useState("");
@@ -242,8 +245,8 @@ function SkillExplorer() {
 
   return (
     <>
-      <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-        <div aria-label="Show skills from" className="flex flex-wrap gap-2" role="group">
+      <div className="max-lg:contents lg:mt-8 lg:flex lg:flex-wrap lg:items-center lg:gap-x-8 lg:gap-y-4">
+        <div aria-label="Show skills from" className="flex flex-wrap gap-2 max-lg:mt-8" role="group">
           {["", ...skillUse.map((p) => p.label)].map((label) => (
             <button
               aria-pressed={filter === label}
@@ -256,7 +259,7 @@ function SkillExplorer() {
             </button>
           ))}
         </div>
-        <p aria-live="polite" className="min-h-[1.6em] text-ash">
+        <p aria-live="polite" className="skill-answer text-ash" data-shown={picked ? "" : undefined}>
           {picked && (
             <>
               <span className="text-bone">{picked}</span> used in {usedIn(picked).join(", ")}
@@ -332,14 +335,18 @@ export default function App() {
               <p className="mt-4 max-w-[46ch] text-[#c3c4c8]">
                 Laravel, Vue.js and MySQL. Computer Science graduate, open to new roles and projects.
               </p>
-              <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3">
-                {profile.resume && (
-                  <a className="button" download href={profile.resume}>Download resume</a>
-                )}
-                <a className={profile.resume ? "link" : "button"} href="#contact">Contact me</a>
-                <ExternalLink href={profile.github}>GitHub</ExternalLink>
-                {profile.linkedin && <ExternalLink href={profile.linkedin}>LinkedIn</ExternalLink>}
-                <PauseButton onToggle={togglePaused} paused={paused} />
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 sm:mt-7 sm:gap-x-7 sm:gap-y-3">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:gap-x-7">
+                  {profile.resume && (
+                    <a className="button" download href={profile.resume}>Download resume</a>
+                  )}
+                  <a className={profile.resume ? "link" : "button px-[1.125rem] sm:px-[1.625rem]"} href="#contact">Contact me</a>
+                </div>
+                <div className="flex items-center gap-x-4 sm:gap-x-7">
+                  <ExternalLink href={profile.github}>GitHub</ExternalLink>
+                  {profile.linkedin && <ExternalLink href={profile.linkedin}>LinkedIn</ExternalLink>}
+                  <PauseButton onToggle={togglePaused} paused={paused} />
+                </div>
               </div>
             </div>
           </div>
@@ -425,7 +432,7 @@ export default function App() {
         <section aria-labelledby="education-heading" className="shell py-24 md:py-36" data-nav="education" id="education">
           <Title className="max-w-[20ch]" id="education-heading">Bachelor of Science in Computer Science</Title>
           <div className="mt-12 grid gap-12 md:mt-16 md:grid-cols-12 md:gap-8" data-reveal="">
-            <CertificateButton cert={diploma} className="w-full md:col-span-5" />
+            <CertificateButton cert={diploma} className="w-full self-start md:col-span-5" />
             <div className="md:col-span-7 lg:col-span-6 lg:col-start-7">
               <div className="flex items-center gap-4">
                 <img alt="" className="size-16 rounded-full bg-white p-1.5" decoding="async" height={154} loading="lazy" src="/images/usc-logo.webp" width={160} />

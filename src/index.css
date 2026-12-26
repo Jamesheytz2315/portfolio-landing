@@ -542,11 +542,39 @@
       text-decoration-color 200ms ease;
   }
 
+  /* Where the picked skill was used. Two lines are reserved on small screens so the lists never jump. */
+  .skill-answer {
+    min-height: 1.6em;
+  }
+
+  @media (width < 64rem) {
+    .skill-answer {
+      align-content: center;
+      min-height: calc(3.2em + 1.25rem);
+      margin-inline: -1.25rem;
+      padding: 0.625rem 1.25rem;
+    }
+
+    .skill-answer[data-shown] {
+      position: sticky;
+      top: 4rem;
+      z-index: 10;
+      background: var(--color-coal);
+      box-shadow: 0 1px var(--color-line);
+    }
+  }
+
   .core-stack {
     display: flex;
     flex-wrap: wrap;
     gap: 0 1.5rem;
-    margin-top: 3.5rem;
+    margin-top: 1rem;
+  }
+
+  @media (width >= 64rem) {
+    .core-stack {
+      margin-top: 3.5rem;
+    }
   }
 
   @media (width >= 48rem) {
@@ -573,7 +601,7 @@
   }
 
   .skill.is-dim {
-    color: #696b70;
+    color: #7d7f84; /* 4.5:1 on coal: faded skills can still be picked */
   }
 
   dialog::backdrop {
