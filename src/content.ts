@@ -7,7 +7,7 @@ export const profile = {
   location: "Cebu City, Philippines",
   github: "https://github.com/Jamesheytz2315",
   linkedin: "https://www.linkedin.com/in/james-matthew-garcia-b189b5379/",
-  resume: "", // TODO: owner is finishing the resume. Set to "/resume/James-Garcia-Resume.pdf" when the final PDF is in public/resume/. Links stay hidden while empty.
+  resume: "/resume/James-Garcia-Resume.pdf",
 };
 
 export const skills = [
