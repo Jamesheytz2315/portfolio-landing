@@ -11,6 +11,7 @@ import {
   ojtGroups,
   ojtStack,
   profile,
+  skillNotes,
   skillUse,
   skills,
   thesis,
@@ -38,16 +39,21 @@ function useScrollState() {
 
   useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
+    const targets = [...document.querySelectorAll<HTMLElement>("[data-nav]")];
+    // Two sections share the line at a boundary, so keep track of both: scrolling back up must return to the first one.
+    const onLine = new Set<Element>();
     const sections = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          const id = (entry.target as HTMLElement).dataset.nav ?? "";
-          if (entry.isIntersecting) setActive(id);
+          if (entry.isIntersecting) onLine.add(entry.target);
+          else onLine.delete(entry.target);
         }
+        const current = targets.findLast((el) => onLine.has(el));
+        if (current) setActive(current.dataset.nav ?? "");
       },
       { rootMargin: "-40% 0px -59% 0px" },
     );
-    document.querySelectorAll("[data-nav]").forEach((el) => sections.observe(el));
+    targets.forEach((el) => sections.observe(el));
     const start = new IntersectionObserver(([entry]) => setScrolled(!entry?.isIntersecting));
     if (top.current) start.observe(top.current);
     return () => {
@@ -223,7 +229,8 @@ function CertificateButton({ cert, className = "" }: { cert: Certificate; classN
 
 /*
  * The core stack in large type, everything else grouped below. Pick a project to fade unrelated skills, or a skill to see
- * where it was used. Below 64rem the lists are taller than the screen, so that answer sticks under the header.
+ * where it was used. The answer has its own line, so the lists never jump. Below 64rem they are taller than the screen, so
+ * it also sticks under the header.
  */
 function SkillExplorer() {
   const [filter, setFilter] = useState("");
@@ -234,7 +241,7 @@ function SkillExplorer() {
 
   const renderSkill = (item: string) => {
     const look = "skill" + (active && !active.items.includes(item) ? " is-dim" : "");
-    return usedIn(item).length ? (
+    return usedIn(item).length || skillNotes[item] ? (
       <button aria-pressed={picked === item} className={look} onClick={() => setPicked(picked === item ? "" : item)} type="button">
         {item}
       </button>
@@ -245,28 +252,26 @@ function SkillExplorer() {
 
   return (
     <>
-      <div className="max-lg:contents lg:mt-8 lg:flex lg:flex-wrap lg:items-center lg:gap-x-8 lg:gap-y-4">
-        <div aria-label="Show skills from" className="flex flex-wrap gap-2 max-lg:mt-8" role="group">
-          {["", ...skillUse.map((p) => p.label)].map((label) => (
-            <button
-              aria-pressed={filter === label}
-              className="min-h-11 px-4 font-medium ring-1 ring-inset ring-[#55575c] transition-colors hover:ring-bone aria-pressed:bg-bone aria-pressed:text-night aria-pressed:ring-bone"
-              key={label || "all"}
-              onClick={() => setFilter(label)}
-              type="button"
-            >
-              {label || "All skills"}
-            </button>
-          ))}
-        </div>
-        <p aria-live="polite" className="skill-answer text-ash" data-shown={picked ? "" : undefined}>
-          {picked && (
-            <>
-              <span className="text-bone">{picked}</span> used in {usedIn(picked).join(", ")}
-            </>
-          )}
-        </p>
+      <div aria-label="Show skills from" className="mt-8 flex flex-wrap gap-2" role="group">
+        {["", ...skillUse.map((p) => p.label)].map((label) => (
+          <button
+            aria-pressed={filter === label}
+            className="min-h-11 px-4 font-medium ring-1 ring-inset ring-[#55575c] transition-colors hover:ring-bone aria-pressed:bg-bone aria-pressed:text-night aria-pressed:ring-bone"
+            key={label || "all"}
+            onClick={() => setFilter(label)}
+            type="button"
+          >
+            {label || "All skills"}
+          </button>
+        ))}
       </div>
+      <p aria-live="polite" className="skill-answer text-ash lg:mt-4" data-shown={picked ? "" : undefined}>
+        {picked && (
+          <>
+            <span className="text-bone">{picked}</span> {skillNotes[picked] ?? "used in " + usedIn(picked).join(", ")}
+          </>
+        )}
+      </p>
       <h3 className="sr-only">{core.label}</h3>
       <ul className="core-stack">
         {core.items.map((item, index) => (
@@ -389,18 +394,18 @@ export default function App() {
           </div>
         </section>
 
-        <section aria-labelledby="experience-heading" className="shell pb-24 md:pb-36" data-nav="experience" id="experience">
+        <section aria-labelledby="experience-heading" className="shell scroll-mt-16 pb-24 md:pb-36" data-nav="experience" id="experience">
           <div className="grid gap-14 lg:grid-cols-12 lg:gap-8">
             <div className="lg:sticky lg:top-24 lg:col-span-6 lg:self-start">
               <Title id="experience-heading">300 hours on a Construction ERP</Title>
               <div data-reveal="">
-                <p className="mt-7 text-xl">Full Stack Developer, OJT at <span className="whitespace-nowrap">ITECH-RAR</span> Solutions, Inc.</p>
+                <p className="mt-5 text-xl">Full Stack Developer, OJT at <span className="whitespace-nowrap">ITECH-RAR</span> Solutions, Inc.</p>
                 <p className="mt-1 text-ash">Mar 5 to Jun 22, 2026</p>
-                <p className="mt-6 max-w-[52ch]">
+                <p className="mt-4 max-w-[52ch]">
                   Worked across the full stack of a Construction ERP system developed for a business client.
                 </p>
-                <p className="mt-4 max-w-[52ch] text-ash">Built with {ojtStack.join(", ")}.</p>
-                <CertificateButton cert={ojtCertificate} className="mt-8 w-full max-w-[16rem]" />
+                <p className="mt-3 max-w-[52ch] text-ash">Built with {ojtStack.join(", ")}.</p>
+                <CertificateButton cert={ojtCertificate} className="mt-5 w-full max-w-[16rem]" />
               </div>
             </div>
             <div className="lg:col-span-5 lg:col-start-8">
@@ -435,7 +440,7 @@ export default function App() {
             <CertificateButton cert={diploma} className="w-full self-start md:col-span-5" />
             <div className="md:col-span-7 lg:col-span-6 lg:col-start-7">
               <div className="flex items-center gap-4">
-                <img alt="" className="size-16 rounded-full bg-white p-1.5" decoding="async" height={154} loading="lazy" src="/images/usc-logo.webp" width={160} />
+                <img alt="" className="size-16 rounded-full bg-bone p-1.5" decoding="async" height={154} loading="lazy" src="/images/usc-logo.webp" width={160} />
                 <p>
                   <span className="block text-xl font-semibold">University of San Carlos</span>
                   <span className="text-ash">2023 to 2026</span>
@@ -443,7 +448,7 @@ export default function App() {
               </div>
               <dl className="mt-8">
                 {[
-                  ["GWA", "1.54"],
+                  ["GWA", "1.54 (1.0 is highest)"],
                   ["Honors", "Dean's Lister"],
                   ["Senior high school", "STEM, University of San Carlos, 2021 to 2023"],
                 ].map(([term, value]) => (
@@ -472,7 +477,7 @@ export default function App() {
           </div>
         </section>
 
-        <section aria-labelledby="about-heading" className="shell pb-24 md:pb-36" data-nav="about" id="about">
+        <section aria-labelledby="about-heading" className="shell scroll-mt-16 pb-24 md:pb-36" data-nav="about" id="about">
           <Title id="about-heading">About</Title>
           <FillText
             className="mt-8 text-[clamp(1.5rem,3.5vw,3.5rem)] font-medium leading-[1.22] tracking-[-0.025em] md:mt-12"
@@ -503,7 +508,8 @@ export default function App() {
 
         <section aria-labelledby="contact-heading" className="relative isolate flex min-h-[min(100svh,56rem)] flex-col overflow-hidden" data-nav="contact" id="contact">
           <Smoke light={[0.72, 0.42]} narrowLight={[0.6, 0.35]} paused={paused} />
-          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-40 bg-linear-to-b from-night to-transparent" />
+          {/* Taller below 80rem, where the smoke rises right behind the email address. */}
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-3/5 bg-linear-to-b from-night to-transparent xl:h-40" />
           <div className="shell relative flex grow flex-col justify-between gap-20 pb-8 pt-28 md:pt-36">
             <div>
               <h2 className="text-[clamp(4rem,15vw,14rem)] font-bold leading-[0.88] tracking-[-0.045em]" data-reveal="rise" id="contact-heading">
@@ -516,7 +522,7 @@ export default function App() {
             <footer className="flex flex-col gap-x-10 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <p>
                 {profile.location}
-                <span className="block text-[#c3c4c8]">Open to new roles and projects</span>
+                <span className="block">Open to new roles and projects</span>
               </p>
               <div className="flex flex-wrap items-center gap-x-7">
                 <ExternalLink href={profile.github}>GitHub</ExternalLink>

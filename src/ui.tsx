@@ -36,7 +36,7 @@ export function CountUp({ value, className }: { value: string; className?: strin
         observer.disconnect();
         const start = performance.now();
         const tick = (now: number) => {
-          const progress = Math.min(1, Math.max(0, now - start) / 1600);
+          const progress = Math.min(1, Math.max(0, now - start) / 900);
           setShown((target * (1 - (1 - progress) ** 4)).toFixed(decimals) + unit);
           if (progress < 1) frame = requestAnimationFrame(tick);
         };

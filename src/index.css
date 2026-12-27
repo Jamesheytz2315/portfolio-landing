@@ -23,7 +23,7 @@
 
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 4.5rem;
+    scroll-padding-top: 4rem; /* the header's height */
   }
 
   /* Open dialogs (menu, lightbox): stop the page scrolling behind them. */
@@ -135,16 +135,19 @@
     outline-color: var(--color-bone);
   }
 
-  /* Header: clear over the hero, solid once the page scrolls. */
+  /* Header: clear over the hero, solid with a rule under it once the page scrolls. */
   .site-header {
     position: fixed;
     inset: 0 0 auto;
     z-index: 20;
-    transition: background-color 300ms ease;
+    transition:
+      background-color 300ms ease,
+      box-shadow 300ms ease;
   }
 
   .site-header[data-scrolled] {
     background: var(--color-night);
+    box-shadow: 0 1px var(--color-line);
   }
 
   .site-header .place,
@@ -528,6 +531,7 @@
   .skill {
     display: inline-flex;
     align-items: center;
+    min-width: 2.75rem;
     min-height: 2.75rem;
     font-size: 1.1875rem;
     font-weight: 500;
@@ -542,7 +546,7 @@
       text-decoration-color 200ms ease;
   }
 
-  /* Where the picked skill was used. Two lines are reserved on small screens so the lists never jump. */
+  /* Where the picked skill was used. Two lines are reserved on small screens, three on the narrowest, so the lists never jump. */
   .skill-answer {
     min-height: 1.6em;
   }
@@ -564,6 +568,12 @@
     }
   }
 
+  @media (width < 23rem) {
+    .skill-answer {
+      min-height: calc(4.8em + 1.25rem);
+    }
+  }
+
   .core-stack {
     display: flex;
     flex-wrap: wrap;
@@ -573,7 +583,7 @@
 
   @media (width >= 64rem) {
     .core-stack {
-      margin-top: 3.5rem;
+      margin-top: 1.5rem;
     }
   }
 

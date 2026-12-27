@@ -3,7 +3,7 @@
 export const profile = {
   name: "James Matthew C. Garcia",
   shortName: "James Garcia",
-  email: "Jamesgarcia862@gmail.com",
+  email: "jamesgarcia862@gmail.com",
   location: "Cebu City, Philippines",
   github: "https://github.com/Jamesheytz2315",
   linkedin: "https://www.linkedin.com/in/james-matthew-garcia-b189b5379/",
@@ -23,13 +23,19 @@ export const thesisStack = ["Python", "Pandas", "NumPy", "Scikit-learn", "Matplo
 
 export const ojtStack = ["Laravel", "PHP", "Vue.js", "MySQL", "Docker", "JavaScript", "Tailwind CSS", "REST API development", "Eloquent ORM", "Git", "GitLab", "Nginx", "Claude AI"];
 
-/* Where each skill was used, for the Skills filter. Skills missing here render as plain text, not buttons. */
+/* Where each skill was used, for the Skills filter. Skills missing here and in skillNotes render as plain text, not buttons. */
 export const skillUse = [
   { label: "OJT, Construction ERP", items: ojtStack },
   { label: "Client websites", items: ["Next.js", "React", "TypeScript", "Tailwind CSS", "PostgreSQL", "Prisma", "NextAuth", "Git", "GitHub", "Railway"] },
   { label: "ML thesis", items: [...thesisStack, "K-Means clustering", "Logistic regression"] },
   { label: "This portfolio", items: ["React", "TypeScript", "Tailwind CSS", "HTML", "CSS", "Git", "GitHub", "Vercel"] },
 ];
+
+/* Skills learned outside the projects above. Reads on from the skill name: "Java learned in school". */
+export const skillNotes: Record<string, string> = {
+  C: "learned in school: memory allocation, data structures and algorithms",
+  Java: "learned in school",
+};
 
 export type Certificate = {
   src: string;
@@ -141,7 +147,7 @@ export const webProjects: WebProject[] = [
     place: "Liloan, Cebu",
     url: "https://twcpickleballcourt.com",
     summary: "Court-booking website for an open-air venue with three LED-lit courts. Same booking and payment flow, plus rain handling: staff mark lost hours and players get vouchers to rebook.",
-    features: ["Live court schedule", "QR Ph payments", "Rain vouchers", "Open Play and tournaments", "Admin console"],
+    features: ["Live court schedule", "QR Ph payments", "Rain vouchers", "Open Play and tournaments", "Admin console", "Sales reports"],
     desktop: { src: "/images/projects/twc-desktop.webp", width: 1440, height: 2186, alt: "TWC Pickleball Court home page with the venue hero, facilities and opening hours" },
     phone: { src: "/images/projects/twc-phone.webp", width: 600, height: 1958, alt: "TWC Pickleball Court booking page on a phone, with open and booked court-hours" },
   },
