@@ -343,7 +343,7 @@ export default function App() {
               <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 sm:mt-7 sm:gap-x-7 sm:gap-y-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:gap-x-7">
                   {profile.resume && (
-                    <a className="button" download href={profile.resume}>Download resume</a>
+                    <ExternalLink className="button" href={profile.resume}>View resume</ExternalLink>
                   )}
                   <a className={profile.resume ? "link" : "button px-[1.125rem] sm:px-[1.625rem]"} href="#contact">Contact me</a>
                 </div>
@@ -527,7 +527,7 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-x-7">
                 <ExternalLink href={profile.github}>GitHub</ExternalLink>
                 {profile.linkedin && <ExternalLink href={profile.linkedin}>LinkedIn</ExternalLink>}
-                {profile.resume && <a className="link" download href={profile.resume}>Resume (PDF)</a>}
+                {profile.resume && <ExternalLink href={profile.resume}>View resume (PDF)</ExternalLink>}
                 <a className="link" href="#top">Back to top</a>
                 <PauseButton onToggle={togglePaused} paused={paused} />
               </div>
